@@ -3,6 +3,16 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+# The app boots on sane-core, which validates its own settings when app.main is
+# imported. conftest runs before any test module, so set test-only values here.
+os.environ.setdefault("ENV", "test")
+os.environ.setdefault("SECRET_KEY", "test-secret-" + "0" * 40)
+# A Fernet key (32 url-safe base64 bytes), test-only.
+os.environ.setdefault("CONNECTIONS_MASTER_KEY", "dGVzdC1vbmx5LWNvbm5lY3Rpb25zLWtleS0wMDAwMDA=")
+# No background loops under test.
+os.environ.setdefault("REGISTRY_HEALTH_INTERVAL_SECONDS", "0")
+os.environ.setdefault("I18N_OVERRIDES_REFRESH_SECONDS", "0")
+
 import pytest
 from alembic.config import Config
 
