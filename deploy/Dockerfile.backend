@@ -1,18 +1,41 @@
-# Stax API: Python 3.12 + FastAPI on :8000. Build context: backend.
+# syntax=docker/dockerfile:1.7
+# Stax API: Python 3.12 + FastAPI on sane-core, on :8000. Build context: backend.
 # Migrations are not run here: the compose "migrate" service runs them first.
-FROM python:3.12-slim
+#
+# sane-core installs from the private tortu-ai/sane repo at its release tag, so
+# the build needs SSH access to it: `docker build --ssh default ...` with a key
+# that can read tortu-ai/sane in your ssh-agent (CI passes the read-only deploy
+# key; compose passes your agent). When tortu-ai/sane goes public, delete the
+# deploy key on sane, the SANE_DEPLOY_KEY secret on stax, and the ssh mount,
+# git config and git/openssh install below.
+
+# --- Stage 1: dependencies (git + ssh only here, never in the runtime image)
+FROM python:3.12-slim AS builder
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /usr/local/bin/uv
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git openssh-client \
+    && rm -rf /var/lib/apt/lists/*
+# GitHub's published SSH host key, and only the Sane repo over SSH.
+RUN install -d -m 700 /root/.ssh \
+    && echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > /root/.ssh/known_hosts \
+    && git config --global url."git@github.com:tortu-ai/sane".insteadOf "https://github.com/tortu-ai/sane"
 WORKDIR /app
 
 COPY pyproject.toml uv.lock README.md ./
-RUN uv sync --locked --no-dev --no-install-project
+RUN --mount=type=ssh uv sync --locked --no-dev --no-install-project
 COPY app ./app
 COPY alembic.ini ./
 COPY alembic ./alembic
-RUN uv sync --locked --no-dev
+RUN --mount=type=ssh uv sync --locked --no-dev
 
-RUN useradd --system --uid 1000 stax && mkdir -p /app/uploads && chown -R stax /app
+# --- Stage 2: runtime
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN useradd --system --uid 1000 stax
+WORKDIR /app
+COPY --from=builder --chown=stax /app /app
+RUN mkdir -p /app/uploads && chown stax /app/uploads
 USER stax
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000

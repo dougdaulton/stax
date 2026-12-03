@@ -5,7 +5,10 @@ description = "Stax backend: household task, crew and allowance API (Python core
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "fastapi>=0.115",
+    # The substrate pin. Bump it together with the tag in [tool.uv.sources]
+    # and sane_core_version in [tool.sane]; sane-cli never bumps it.
+    "sane-core==1.1.0a3",
+    "fastapi>=0.121",
     "uvicorn[standard]>=0.30",
     "sqlalchemy[asyncio]>=2.0.30",
     "alembic>=1.13",
@@ -33,6 +36,14 @@ dev = [
 # Same uv everywhere: local dev, CI and the Docker image.
 required-version = "==0.11.32"
 
+# sane-core isn't on PyPI yet: install it from the Sane repo at its release tag.
+# The repo is private, so CI and the image build reach it with a read-only
+# deploy key (.github/actions/sane-access). When tortu-ai/sane goes public,
+# delete the deploy key on sane, the SANE_DEPLOY_KEY secret on stax, and that
+# step; this source line keeps working as is.
+[tool.uv.sources]
+sane-core = { git = "https://github.com/tortu-ai/sane.git", tag = "core/v1.1.0a3", subdirectory = "core/backend" }
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -52,7 +63,11 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+# Sane manifest (written by `sane init`; only humans edit it). sane-core
+# refuses to start when its own version doesn't match sane_core_version.
 [tool.sane]
+sane_core_version = "1.1.0a3"
+app_prefix = "stax"
 # The hostnames this app serves (Sane App Dev Standard, section 1). The demo
 # deploy target serves demo.stax.team.
 production_hostname = "stax.team"
