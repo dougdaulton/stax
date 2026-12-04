@@ -1,0 +1,153 @@
+{
+  "_meta": {
+    "machine_translated": "true",
+    "note": "Machine-translated from en.json; not yet checked by a Spanish speaker. Set machine_translated to false once reviewed."
+  },
+  "stax": {
+    "app": {
+      "name": "Stax",
+      "description": "Trabajo del hogar: asignado, seguido y pagado."
+    },
+    "common": {
+      "or": "o",
+      "signOut": "Cerrar sesión",
+      "continueWithGoogle": "Continuar con Google",
+      "emailMeALink": "Envíame un enlace para iniciar sesión",
+      "emailPlaceholder": "tu@ejemplo.com",
+      "checkEmail": "Revisa tu correo",
+      "none": "—"
+    },
+    "language": {
+      "label": "Idioma",
+      "browserDefault": "Igual que mi navegador",
+      "machineTranslated": "Este idioma lo tradujo una máquina y todavía se está revisando.",
+      "machineShort": "Traducción automática"
+    },
+    "role": {
+      "admin": "Administrador",
+      "captain": "Capitán",
+      "member": "Miembro"
+    },
+    "nav": {
+      "tasks": "Tareas",
+      "projects": "Proyectos",
+      "workdays": "Jornadas",
+      "calendar": "Calendario",
+      "pool": "Bolsa",
+      "team": "Equipo",
+      "roadmap": "Hoja de ruta",
+      "patterns": "Patrones",
+      "matrix": "Matriz",
+      "settings": "Ajustes",
+      "jobs": "Trabajos",
+      "earnings": "Ganancias",
+      "chores": "Quehaceres",
+      "assistant": "Asistente",
+      "more": "Más"
+    },
+    "viewMode": {
+      "label": "Modo de vista",
+      "auto": "Auto",
+      "phone": "Teléfono",
+      "tablet": "iPad",
+      "desktop": "Escritorio"
+    },
+    "login": {
+      "tagline": "Trabajo del hogar: asignado, seguido y pagado.",
+      "demo": {
+        "badge": "Demo",
+        "title": "Explora la demo",
+        "intro": "Todo aquí es ficticio. Entra como administrador o directamente como cualquier miembro del equipo.",
+        "username": "Usuario de la demo",
+        "password": "Contraseña de la demo",
+        "enterAsAdmin": "Entrar como administrador (demo / demo)",
+        "orEnterAs": "o entra como",
+        "unnamed": "Sin nombre"
+      },
+      "checkEmailBody": "Te enviamos un enlace para iniciar sesión. Caduca en 15 minutos; ábrelo en este dispositivo para terminar.",
+      "differentEmail": "Usar otro correo",
+      "title": "Iniciar sesión",
+      "emailLabel": "Correo electrónico",
+      "noMethod": "Todavía no hay ningún método de inicio de sesión configurado. El administrador debe configurar Google OAuth o el inicio de sesión por correo.",
+      "inviteOnly": "Stax funciona solo con invitación. ¿Necesitas acceso? Pide una invitación al propietario.",
+      "error": {
+        "AccessDenied": "Necesitas una invitación para unirte a Stax. Pide al propietario que te envíe una.",
+        "Verification": "Ese enlace para iniciar sesión no es válido o caducó. Pide uno nuevo abajo.",
+        "OAuthCallback": "El inicio de sesión con Google no terminó. Inténtalo de nuevo.",
+        "RateLimited": "Demasiados correos de inicio de sesión desde aquí. Espera unos minutos e inténtalo de nuevo.",
+        "InvalidEmail": "Escribe un correo electrónico válido.",
+        "DemoAuth": "Usa demo / demo para entrar como administrador.",
+        "DemoNotReady": "La demo todavía está cargando sus datos; actualiza en un momento.",
+        "other": "Algo salió mal al iniciar sesión. Inténtalo de nuevo."
+      }
+    },
+    "verify": {
+      "title": "Termina de iniciar sesión",
+      "body": "Pulsa el botón para iniciar sesión. El enlace funciona una sola vez.",
+      "button": "Iniciar sesión en Stax"
+    },
+    "invite": {
+      "invalid": {
+        "title": "Esta invitación ya no es válida",
+        "body": "Puede que haya caducado o que ya se haya usado. Pide a quien te invitó que te envíe un enlace nuevo.",
+        "home": "Ir a Stax"
+      },
+      "checkEmailBody": "Te enviamos un enlace para iniciar sesión. Ábrelo en los próximos 15 minutos para aceptar tu invitación.",
+      "title": "Tienes una invitación",
+      "titleNamed": "{name}, tienes una invitación",
+      "body": "{inviter} te invitó a <strong>Stax</strong>, el lugar donde tus trabajos se asignan, se siguen y se pagan. Inicia sesión para aceptar.",
+      "theOwner": "El propietario",
+      "emailLabel": "Tu correo",
+      "error": {
+        "InvalidEmail": "Escribe un correo electrónico válido.",
+        "RateLimited": "Demasiados correos de inicio de sesión desde aquí. Espera unos minutos e inténtalo de nuevo.",
+        "other": "Algo salió mal. Inténtalo de nuevo."
+      }
+    },
+    "settings": {
+      "title": "Ajustes",
+      "name": "Nombre",
+      "email": "Correo",
+      "role": "Rol",
+      "note": "La edición del perfil, los usuarios de pago y las preferencias de notificaciones llegan en las fases 3–4. Usa el selector de vista del menú para cambiar el diseño.",
+      "languageTitle": "Idioma",
+      "languageNote": "Solo se guarda en este navegador.",
+      "notifications": "Notificaciones",
+      "ai": {
+        "title": "Asistente de IA",
+        "on": "Activado",
+        "off": "Desactivado",
+        "envManaged": "<on>Activado</on>: la clave se gestiona en el entorno. Modelo: <code>{model}</code>.",
+        "savedInApp": "<on>Activado</on>: clave guardada aquí (cifrada). Modelo: <code>{model}</code>.",
+        "offStatus": "<off>Desactivado</off>: agrega tu clave de API de Anthropic para activar el asistente para administradores y capitanes.",
+        "envNote": "Hay una <code>ANTHROPIC_API_KEY</code> definida en el entorno, y tiene prioridad. Quítala del entorno para gestionar la clave aquí.",
+        "needsEncryption": "Primero define <code>ENCRYPTION_KEY</code> en el entorno (por ejemplo, <code>openssl rand -hex 32</code>) para que tu clave se guarde cifrada. Luego recarga esta página.",
+        "keyLabel": "Clave de API de Anthropic",
+        "keyReplacePlaceholder": "Escribe una clave nueva para reemplazarla",
+        "modelLabel": "Modelo <muted>(opcional)</muted>",
+        "saved": "Guardado: el asistente está activado.",
+        "saving": "Guardando…",
+        "replaceKey": "Reemplazar clave",
+        "saveKey": "Guardar clave",
+        "removeKey": "Quitar clave",
+        "removeConfirm": "¿Quitar la clave de Anthropic guardada? El asistente se desactivará.",
+        "storedNote": "Se guarda cifrada en tu base de datos. Consigue una clave en console.anthropic.com."
+      }
+    },
+    "push": {
+      "checking": "Comprobando las notificaciones…",
+      "iosInstall": "Primero instala Stax en tu pantalla de inicio para activar las notificaciones: toca <b>Compartir</b> → <b>Agregar a inicio</b>.",
+      "unsupported": "Las notificaciones necesitan la app instalada o la versión de producción.",
+      "noKey": "Las notificaciones push no están configuradas en el servidor.",
+      "denied": "Las notificaciones están bloqueadas. Permítelas para Stax en los ajustes del navegador o del dispositivo y vuelve a intentarlo.",
+      "on": "Notificaciones activadas",
+      "turningOff": "Desactivando…",
+      "turnOff": "Desactivar",
+      "pitch": "Recibe avisos de tareas y pagos nuevos.",
+      "enabling": "Activando…",
+      "enable": "Activar notificaciones",
+      "enableFailed": "No se pudieron activar las notificaciones. Inténtalo de nuevo.",
+      "disableFailed": "No se pudieron desactivar las notificaciones. Inténtalo de nuevo."
+    }
+  }
+}

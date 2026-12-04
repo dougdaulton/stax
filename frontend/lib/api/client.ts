@@ -3,7 +3,12 @@
  * sane-core's client. Paths are `/api/v1/...`; Next.js rewrites `/api/*` to the
  * backend, so the session cookie stays same-origin. NEXT_PUBLIC_API_URL can
  * point the browser straight at the backend instead.
+ *
+ * In the browser it asks for the screen's language (the `sane_locale` cookie)
+ * as Accept-Language, so the backend's error messages match the screens.
  */
+import { readLocaleCookie } from "@/lib/i18n/locale-cookie";
+
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 /** Sane's error envelope. */
@@ -31,6 +36,7 @@ export async function api<T = unknown>(
   { body, headers, ...init }: ApiOptions = {}
 ): Promise<T> {
   const url = path.startsWith("http") ? path : `${BASE_URL}${path}`;
+  const locale = readLocaleCookie();
   const res = await fetch(url, {
     cache: "no-store",
     ...init,
@@ -38,6 +44,7 @@ export async function api<T = unknown>(
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
+      ...(locale ? { "Accept-Language": locale } : {}),
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
