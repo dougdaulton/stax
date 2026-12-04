@@ -8,6 +8,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { readLocaleCookie } from "@/lib/i18n/locale-cookie";
+
 export type UploadedMedia = {
   id: string;
   url: string;
@@ -48,10 +50,13 @@ export function MediaUploader({
     form.append("taskId", taskId);
     form.append("role", role);
 
+    // Ask for the screen's language, as lib/api/client.ts does.
+    const locale = readLocaleCookie();
     const res = await fetch("/api/v1/media", {
       method: "POST",
       body: form,
       credentials: "include",
+      headers: locale ? { "Accept-Language": locale } : undefined,
     });
     if (!res.ok) {
       let message = `upload failed (${res.status})`;
