@@ -24,6 +24,9 @@ dependencies = [
     "authlib>=1.3",
     "itsdangerous>=2.2",
     "python-multipart>=0.0.9",
+    # Sane's costs plugin, from the same release tag as sane-core. Pinned again
+    # in [tool.sane.plugins]: the plugin host loads only pinned plugins.
+    "sane-plugin-costs==0.1.0",
 ]
 
 [dependency-groups]
@@ -43,6 +46,7 @@ required-version = "==0.11.32"
 # step; this source line keeps working as is.
 [tool.uv.sources]
 sane-core = { git = "https://github.com/tortu-ai/sane.git", tag = "core/v1.1.0a3", subdirectory = "core/backend" }
+sane-plugin-costs = { git = "https://github.com/tortu-ai/sane.git", tag = "core/v1.1.0a3", subdirectory = "plugins/costs" }
 
 [build-system]
 requires = ["hatchling"]
@@ -72,3 +76,87 @@ app_prefix = "stax"
 # deploy target serves demo.stax.team.
 production_hostname = "stax.team"
 demo_hostname = "demo.stax.team"
+
+# Plugins this app turns on (Sane's plugin host loads only what is pinned here,
+# at exactly this version). Bump together with the dependency above.
+[tool.sane.plugins]
+"sane-plugin-costs" = "0.1.0"
+
+# Stax's running costs, served by the costs plugin at GET /api/v1/plugins/costs
+# to a service key with costs.read (docs/Costs.md). Read once at startup.
+# Sane watches no bills: these are only what is written here. A note that
+# starts "Placeholder" is an estimate (list prices, Dec 2026), not an invoice;
+# replace it with the real figure. The plugin takes fixed costs only, so the
+# metered Anthropic API is declared at 0 and its spend lives in the console.
+
+[[tool.sane.costs.fixed]]
+name = "Hosting"
+provider = "DigitalOcean"
+amount = 3.00
+currency = "USD"
+period = "monthly"
+note = "Placeholder. Assumes a 4 GB Basic droplet at $24/month (DigitalOcean list price, Dec 2026), split evenly across 8 apps; backups not included. Stax's share of the droplet that hosts stax.team and demo.stax.team."
+
+[[tool.sane.costs.fixed]]
+name = "Database"
+provider = "Postgres (self-hosted)"
+amount = 0
+currency = "USD"
+period = "monthly"
+note = "Included in Hosting. Postgres 16 runs in a container on the same droplet (deploy/compose.prod.yml); no managed database."
+
+[[tool.sane.costs.fixed]]
+name = "Domain stax.team"
+provider = "Domain registrar"
+amount = 51.48
+currency = "USD"
+period = "yearly"
+note = "Placeholder. Namecheap's .team renewal price (Dec 2026); registrar not recorded. The site's address."
+
+[[tool.sane.costs.fixed]]
+name = "Email"
+provider = "Resend"
+amount = 0
+currency = "USD"
+period = "monthly"
+note = "Placeholder. Resend's free plan (3,000 emails a month, 100 a day) covers a household; past that, Pro is $20/month (Dec 2026). Sign-in links, invites and notification emails. Optional: without RESEND_API_KEY, Stax sends no email."
+
+[[tool.sane.costs.fixed]]
+name = "Assistant"
+provider = "Anthropic API"
+amount = 0
+currency = "USD"
+period = "monthly"
+note = "Placeholder. Metered per token on the household's own key (ANTHROPIC_API_KEY or the key an admin saves in Settings), only when someone uses the assistant; the plugin takes fixed costs only, so the spend is in the Anthropic console. Optional: with no key the assistant is off, and the demo's scripted stand-in never calls the API."
+
+[[tool.sane.costs.fixed]]
+name = "Push notifications"
+provider = "Web Push (browser push services)"
+amount = 0
+currency = "USD"
+period = "monthly"
+note = "Free. The browsers' own push services deliver them; Stax signs with its VAPID keys. Optional: without VAPID_* keys, push is off."
+
+[[tool.sane.costs.fixed]]
+name = "Text messages"
+provider = "BlueBubbles (self-hosted)"
+amount = 0
+currency = "USD"
+period = "monthly"
+note = "Free software, self-hosted on a Mac signed in to iMessage, so there is no SMS gateway fee; the Mac's own running costs aren't counted here. Optional: without BLUEBUBBLES_URL, Stax sends no texts."
+
+[[tool.sane.costs.fixed]]
+name = "Work-day weather"
+provider = "Open-Meteo"
+amount = 0
+currency = "USD"
+period = "monthly"
+note = "Free for non-commercial use, no key. The forecast for STAX_LAT/STAX_LON on work days."
+
+[[tool.sane.costs.fixed]]
+name = "Google sign-in"
+provider = "Google OAuth"
+amount = 0
+currency = "USD"
+period = "monthly"
+note = "Free. Optional: without AUTH_GOOGLE_ID, Google sign-in is off."
