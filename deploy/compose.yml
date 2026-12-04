@@ -36,12 +36,21 @@ x-backend-env: &backend-env
   STAX_TIMEZONE: ${STAX_TIMEZONE:-UTC}
   UPLOADS_DIR: /app/uploads
   DEMO: ${DEMO:-0}
+  # sane-core's own settings (the substrate the API runs on).
+  ENV: ${ENV:-production}
+  SECRET_KEY:
+  CONNECTIONS_MASTER_KEY:
+  ALLOWED_ORIGINS: ${AUTH_URL:-http://localhost:3000}
+  APP_BASE_URL: ${AUTH_URL:-http://localhost:3000}
 
 x-backend-image: &backend-image
   image: ${BACKEND_IMAGE:-stax-backend:local}
   build:
     context: ../backend
     dockerfile: ../deploy/Dockerfile.backend
+    # sane-core installs from the private tortu-ai/sane repo over SSH: your
+    # ssh-agent needs a key that can read it (Dockerfile.backend).
+    ssh: [default]
 
 services:
   db:

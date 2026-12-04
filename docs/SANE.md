@@ -4,6 +4,36 @@ All of Stax's logic is in a Python backend (`backend/`) laid out the way `sane i
 lays out a Sane app, so moving onto sane-core means swapping adapters, not
 rewriting logic or moving folders. The Next.js screens only call the API.
 
+## Stax runs on sane-core
+
+The API is built by `sane_core.main.create_sane_app` (`backend/app/api/app.py`),
+pinned to sane-core 1.1.0a3 (`backend/pyproject.toml`: the dependency, the git
+tag in `[tool.uv.sources]` and `[tool.sane].sane_core_version`; bump all three
+together). Stax's own routers mount first through `extra_routers`, so its
+`/api/v1/health` and sign-in routes answer where Sane has the same path. Its
+own database adapter, users and sign-in stay until the next steps move them
+onto Sane's (schema, then sign-in). Sane runs only on Postgres, in dev and the
+browser smoke tests too; the backend tests still run on SQLite as well until
+the tables move into the `stax` schema.
+
+### Installing sane-core while tortu-ai/sane is private
+
+uv installs sane-core from the Sane repo at its release tag. The repo is
+private, so:
+
+- **CI** uses a read-only deploy key on tortu-ai/sane ("stax CI
+  (read-only)"), stored here as the Actions secret `SANE_DEPLOY_KEY`, through
+  `.github/actions/sane-access`. Pull requests without repo secrets (forks,
+  Dependabot) can't install it.
+- **Image builds** fetch it over SSH: `docker build --ssh default` (compose
+  passes your ssh-agent), with a key that can read tortu-ai/sane.
+- **Local dev** needs git access to tortu-ai/sane, as for any private repo.
+
+When tortu-ai/sane goes public, delete the deploy key on sane, the
+`SANE_DEPLOY_KEY` secret on stax, the sane-access step (that folder and every
+`uses: ./.github/actions/sane-access` line) and the ssh mount in
+`deploy/Dockerfile.backend`. The `[tool.uv.sources]` line keeps working as is.
+
 ## Layout (the one tree `sane init` writes)
 
 | Layer | Path | Imports | At migration |
