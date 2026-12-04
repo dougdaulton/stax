@@ -71,7 +71,7 @@ async def save_key(
     body: AiKeyIn, user: CurrentUser, scope: TenantScope, cfg: AiConfigDep, c: ContainerDep
 ) -> Ok:
     if c.settings.demo:
-        raise Forbidden(DEMO_NO_KEYS)
+        raise Forbidden(DEMO_NO_KEYS, key="stax.error.ai_demo_no_key")
     await cfg.save(scope, user, body.key, body.model)
     return Ok()
 

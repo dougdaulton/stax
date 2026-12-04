@@ -117,7 +117,7 @@ class CommentService:
 
     async def thread(self, scope: Scope, user: Principal, task_id: str) -> list[CommentView]:
         if not await can_access_task(self.repo, scope, user, task_id):
-            raise NotFound("Task not found")
+            raise NotFound("Task not found", key="stax.error.task_not_found")
         rows = await self.repo.comments(scope, task_id)
         wanted = list({m for r in rows for m in r.media_ids})
         media: dict[str, CommentMedia] = {}
@@ -151,22 +151,24 @@ class CommentService:
         media_ids: Sequence[str] | None = None,
     ) -> str:
         if not task_id:
-            raise ValidationFailed("Missing task id")
+            raise ValidationFailed("Missing task id", key="stax.error.missing_task_id")
         text = (body or "").strip()
         if not text:
-            raise ValidationFailed("Comment cannot be empty")
+            raise ValidationFailed("Comment cannot be empty", key="stax.error.comment_empty")
         if len(text) > MAX_COMMENT:
-            raise ValidationFailed("Comment is too long (max 2000 characters)")
+            raise ValidationFailed(
+                "Comment is too long (max 2000 characters)", key="stax.error.comment_too_long"
+            )
         ids = list(media_ids or [])
         if len(ids) > MAX_ATTACHMENTS or any(not i for i in ids):
-            raise ValidationFailed("Invalid attachments")
+            raise ValidationFailed("Invalid attachments", key="stax.error.attachments_invalid")
         if not await can_access_task(self.repo, scope, user, task_id):
-            raise NotFound("Task not found")
+            raise NotFound("Task not found", key="stax.error.task_not_found")
         wanted = list(dict.fromkeys(ids))
         if wanted and await self.repo.own_media_count(scope, wanted, task_id, user.id) != len(
             wanted
         ):
-            raise ValidationFailed("Invalid attachments")
+            raise ValidationFailed("Invalid attachments", key="stax.error.attachments_invalid")
 
         comment_id = await self.repo.insert_comment(
             scope,
@@ -202,7 +204,7 @@ class CommentService:
     async def mark_read(self, scope: Scope, user: Principal, task_id: str) -> None:
         """A no-op for someone who can't see the task (as before)."""
         if not task_id:
-            raise ValidationFailed("Missing task id")
+            raise ValidationFailed("Missing task id", key="stax.error.missing_task_id")
         if not await can_access_task(self.repo, scope, user, task_id):
             return
         await self.repo.mark_read(scope, task_id, user.id, self.clock.now())

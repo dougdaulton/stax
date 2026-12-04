@@ -104,9 +104,11 @@ class RoadmapService:
 
     async def vote(self, scope: Scope, user: Principal, item_id: str, vote: int) -> None:
         if vote not in (-1, 0, 1):
-            raise ValidationFailed("Vote up (1), down (-1) or take it back (0)")
+            raise ValidationFailed(
+                "Vote up (1), down (-1) or take it back (0)", key="stax.error.roadmap_vote_invalid"
+            )
         if await self.repo.get(scope, item_id) is None:
-            raise NotFound("Roadmap item not found")
+            raise NotFound("Roadmap item not found", key="stax.error.roadmap_item_not_found")
         await self.repo.set_vote(item_id, user.id, vote)
 
     async def propose(
@@ -114,12 +116,12 @@ class RoadmapService:
     ) -> str:
         t = (title or "").strip()
         if not t:
-            raise ValidationFailed("Title is required")
+            raise ValidationFailed("Title is required", key="stax.error.title_required")
         if len(t) > TITLE_MAX:
-            raise ValidationFailed("Title is too long")
+            raise ValidationFailed("Title is too long", key="stax.error.title_too_long")
         d = (description or "").strip()
         if len(d) > DESCRIPTION_MAX:
-            raise ValidationFailed("Description is too long")
+            raise ValidationFailed("Description is too long", key="stax.error.description_too_long")
         item_id = await self.repo.create(
             scope, title=t, description=d or None, by=user.id, at=self.clock.now()
         )
@@ -128,11 +130,11 @@ class RoadmapService:
 
     async def set_status(self, scope: Scope, user: Principal, item_id: str, status: str) -> None:
         if not user.is_admin:
-            raise AdminRequired("Only an admin can do that")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
         if status not in ROADMAP_STATUSES:
-            raise ValidationFailed("Invalid status")
+            raise ValidationFailed("Invalid status", key="stax.error.status_invalid")
         if await self.repo.get(scope, item_id) is None:
-            raise NotFound("Roadmap item not found")
+            raise NotFound("Roadmap item not found", key="stax.error.roadmap_item_not_found")
         await self.repo.set_status(scope, item_id, status)
         await self.audit.record(
             scope, "roadmap.status_changed", "roadmap_item", item_id, {"status": status}
