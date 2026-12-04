@@ -17,6 +17,7 @@ import { QuietButton } from "./quiet-button";
 import { SwipeComplete } from "./swipe-complete";
 import { TaskCheckbox } from "./task-checkbox";
 import { TaskColorPicker } from "./task-color-picker";
+import { tagChipStyle } from "@/lib/tag-style";
 
 const PRIORITY_DOT: Record<Priority, string> = {
   p1: "bg-red-500",
@@ -137,7 +138,7 @@ export function TaskCardBody({ task }: { task: TaskDTO }) {
             <span
               key={tag.id}
               className="rounded-full px-2 py-0.5 text-xs font-medium"
-              style={{ backgroundColor: `${tag.color}26`, color: tag.color }}
+              style={tagChipStyle(tag.color)}
             >
               #{tag.name}
             </span>
