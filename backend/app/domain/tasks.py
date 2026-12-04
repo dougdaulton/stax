@@ -27,6 +27,7 @@ from .models import Principal, Scope
 from .ports import AuditLog
 from .rules import (
     DELAY_CONSEQUENCE_ERROR,
+    DELAY_CONSEQUENCE_ERROR_KEY,
     PRIORITIES,
     PRIORITIZATION_MODELS,
     RECURRENCE_RULES,
@@ -328,8 +329,10 @@ class TaskRepository(Protocol):
 # ---------------------------------------------------------------- validation
 
 
-def _fail(message: str) -> ValidationFailed:
-    return ValidationFailed(message)
+def _fail(
+    message: str, *, key: str, params: Mapping[str, object] | None = None
+) -> ValidationFailed:
+    return ValidationFailed(message, key=key, params=params)
 
 
 def parse_date(value: Any) -> date | None:
@@ -339,16 +342,16 @@ def parse_date(value: Any) -> date | None:
     if isinstance(value, date):
         return value
     if not isinstance(value, str) or not _DATE_RE.match(value):
-        raise _fail("Date must be YYYY-MM-DD")
+        raise _fail("Date must be YYYY-MM-DD", key="stax.error.date_format")
     try:
         return date.fromisoformat(value)
     except ValueError as exc:
-        raise _fail("Date must be YYYY-MM-DD") from exc
+        raise _fail("Date must be YYYY-MM-DD", key="stax.error.date_format") from exc
 
 
 def _choice(value: Any, allowed: Sequence[str], label: str) -> str:
     if value not in allowed:
-        raise _fail(f"Invalid {label}")
+        raise _fail(f"Invalid {label}", key="stax.error.field_invalid", params={"field": label})
     return value
 
 
@@ -356,10 +359,14 @@ def _text(value: Any, *, max_len: int, label: str, trim: bool = False) -> str | 
     if value is None:
         return None
     if not isinstance(value, str):
-        raise _fail(f"Invalid {label}")
+        raise _fail(f"Invalid {label}", key="stax.error.field_invalid", params={"field": label})
     out = value.strip() if trim else value
     if len(out) > max_len:
-        raise _fail(f"{label.capitalize()} is too long (max {max_len} characters)")
+        raise _fail(
+            f"{label.capitalize()} is too long (max {max_len} characters)",
+            key="stax.error.field_too_long",
+            params={"field": label.capitalize(), "max": max_len},
+        )
     return out
 
 
@@ -370,13 +377,13 @@ def clean_tag_names(names: Sequence[str]) -> list[str]:
 
 def _tags(value: Any) -> list[str]:
     if not isinstance(value, list) or len(value) > 25:
-        raise _fail("A task can have at most 25 tags")
+        raise _fail("A task can have at most 25 tags", key="stax.error.tags_too_many")
     out = []
     for raw in value:
         if not isinstance(raw, str) or not raw.strip():
-            raise _fail("Tags can't be empty")
+            raise _fail("Tags can't be empty", key="stax.error.tag_empty")
         if len(raw.strip()) > 50:
-            raise _fail("Tags are at most 50 characters")
+            raise _fail("Tags are at most 50 characters", key="stax.error.tag_too_long")
         out.append(raw.strip())
     return out
 
@@ -391,7 +398,7 @@ def clean_task_form(data: Mapping[str, Any], *, partial: bool) -> dict[str, Any]
     if "title" in data and data["title"] is not None or not partial:
         title = _text(data.get("title"), max_len=500, label="title", trim=True)
         if not title:
-            raise _fail("Title is required")
+            raise _fail("Title is required", key="stax.error.title_required")
         out["title"] = title
     if "notes" in data:
         out["notes"] = _text(data["notes"], max_len=10_000, label="notes")
@@ -410,7 +417,7 @@ def clean_task_form(data: Mapping[str, Any], *, partial: bool) -> dict[str, Any]
         if v is not None and (
             isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= 100_000_000
         ):
-            raise _fail("Value must be between $0 and $1,000,000")
+            raise _fail("Value must be between $0 and $1,000,000", key="stax.error.value_range")
         out["value_cents"] = v
     if "due_date" in data:
         out["due_date"] = parse_date(data["due_date"])
@@ -424,7 +431,10 @@ def clean_task_form(data: Mapping[str, Any], *, partial: bool) -> dict[str, Any]
             or len(days) > 7
             or any(isinstance(d, bool) or not isinstance(d, int) or not 0 <= d <= 6 for d in days)
         ):
-            raise _fail("Days of the week must be 0 (Sunday) to 6 (Saturday)")
+            raise _fail(
+                "Days of the week must be 0 (Sunday) to 6 (Saturday)",
+                key="stax.error.weekdays_invalid",
+            )
         out["days_of_week"] = days
     if data.get("urgent") is not None:
         out["urgent"] = bool(data["urgent"])
@@ -445,19 +455,19 @@ def clean_task_form(data: Mapping[str, Any], *, partial: bool) -> dict[str, Any]
 def clean_import_rows(rows: Sequence[Mapping[str, Any]]) -> list[ImportRow]:
     """The old ``importRowsSchema``: 1 to 100 rows, each a quick-add draft plus a kind."""
     if len(rows) == 0:
-        raise _fail("Nothing to import")
+        raise _fail("Nothing to import", key="stax.error.import_empty")
     if len(rows) > IMPORT_MAX:
-        raise _fail("Imports are capped at 100 tasks at a time")
+        raise _fail("Imports are capped at 100 tasks at a time", key="stax.error.import_too_many")
     out = []
     for r in rows:
         title = _text(r.get("title"), max_len=300, label="title", trim=True)
         if not title:
-            raise _fail("Every row needs a title")
+            raise _fail("Every row needs a title", key="stax.error.import_row_title_required")
         value = r.get("value_cents")
         if value is not None and (
             isinstance(value, bool) or not isinstance(value, int) or value < 0
         ):
-            raise _fail("Value must be zero or more")
+            raise _fail("Value must be zero or more", key="stax.error.value_not_negative")
         recurrence = r.get("recurrence")
         out.append(
             ImportRow(
@@ -585,16 +595,16 @@ class TaskService:
     @staticmethod
     def _admin(user: Principal) -> None:
         if not user.is_admin:
-            raise AdminRequired(ADMIN_ONLY)
+            raise AdminRequired(ADMIN_ONLY, key="stax.error.admin_only")
 
     async def _owned(self, scope: Scope, user: Principal, task_id: str) -> TaskRecord:
         """A live task the admin created or that sits on a list they own (else 404)."""
         task = await self.repo.find(scope, task_id)
         if task is None:
-            raise NotFound(NOT_FOUND)
+            raise NotFound(NOT_FOUND, key="stax.error.task_not_found")
         if task.created_by == user.id or await self.repo.owns_list(scope, user.id, task.list_id):
             return task
-        raise NotFound(NOT_FOUND)
+        raise NotFound(NOT_FOUND, key="stax.error.task_not_found")
 
     # ---- create
 
@@ -603,7 +613,7 @@ class TaskService:
         self._admin(user)
         parsed = parse_quick_add(text or "", self.clock.today())
         if not parsed.title:
-            raise _fail("Task needs a title")
+            raise _fail("Task needs a title", key="stax.error.task_title_needed")
         list_id = await self.repo.ensure_master_list(scope, user.id)
         task_id = await self.repo.insert(
             scope,
@@ -631,7 +641,7 @@ class TaskService:
         model = d.get("prioritization_model", "eisenhower")
         delay = d.get("delay_consequence")
         if requires_delay_consequence(model, d.get("urgent", False)) and not delay:
-            raise _fail(DELAY_CONSEQUENCE_ERROR)
+            raise _fail(DELAY_CONSEQUENCE_ERROR, key=DELAY_CONSEQUENCE_ERROR_KEY)
         list_id = await self.repo.ensure_master_list(scope, user.id)
         # A recurring task is its own series id from the start; every spawn copies it.
         task_id = str(uuid.uuid4())
@@ -679,7 +689,7 @@ class TaskService:
         urgent = d.get("urgent", task.urgent)
         delay = d.get("delay_consequence", task.delay_consequence)
         if requires_delay_consequence(model, urgent) and not delay:
-            raise _fail(DELAY_CONSEQUENCE_ERROR)
+            raise _fail(DELAY_CONSEQUENCE_ERROR, key=DELAY_CONSEQUENCE_ERROR_KEY)
 
         tags = d.pop("tags", None)
         changes: dict[str, Any] = dict(d)
@@ -713,7 +723,7 @@ class TaskService:
         """
         self._admin(user)
         if status not in TASK_STATUSES:
-            raise _fail("Invalid status")
+            raise _fail("Invalid status", key="stax.error.status_invalid")
         task = await self._owned(scope, user, task_id)
 
         now = self.clock.now()
@@ -835,11 +845,11 @@ class TaskService:
         """
         self._admin(user)
         if not ids:
-            raise _fail("Nothing selected")
+            raise _fail("Nothing selected", key="stax.error.nothing_selected")
         if len(ids) > BULK_MAX:
-            raise _fail("Too many at once (max 500)")
+            raise _fail("Too many at once (max 500)", key="stax.error.too_many_at_once")
         if status not in TASK_STATUSES:
-            raise _fail("Invalid status")
+            raise _fail("Invalid status", key="stax.error.status_invalid")
         updated = failed = 0
         for task_id in dict.fromkeys(ids):
             try:
@@ -858,7 +868,7 @@ class TaskService:
         """Colour label (None clears), mirrored onto live linked copies so /jobs matches."""
         self._admin(user)
         if color is not None and color not in TASK_COLORS:
-            raise _fail("Invalid color")
+            raise _fail("Invalid color", key="stax.error.color_invalid")
         task = await self._owned(scope, user, task_id)
         now = self.clock.now()
         await self.repo.update(scope, task.id, {"color": color, "updated_at": now})
@@ -936,7 +946,9 @@ class TaskService:
         self, scope: Scope, user: Principal, filters: TaskFilters
     ) -> list[TaskView]:
         if not user.is_admin:
-            raise AdminRequired("Only an admin can read the master list")
+            raise AdminRequired(
+                "Only an admin can read the master list", key="stax.error.admin_only_master_list"
+            )
         list_id = await self.repo.master_list_id(scope, user.id)
         if list_id is None:
             return []
@@ -949,7 +961,7 @@ class TaskService:
         """Admins: a task they own. Everyone else: a task assigned straight to them."""
         task = await self.repo.find(scope, task_id)
         if task is None:
-            raise NotFound(NOT_FOUND)
+            raise NotFound(NOT_FOUND, key="stax.error.task_not_found")
         if user.is_admin:
             allowed = task.created_by == user.id or await self.repo.owns_list(
                 scope, user.id, task.list_id
@@ -957,7 +969,7 @@ class TaskService:
         else:
             allowed = task.assigned_to_user_id == user.id
         if not allowed:
-            raise NotFound(NOT_FOUND)
+            raise NotFound(NOT_FOUND, key="stax.error.task_not_found")
         return (await self.repo.views(scope, [task.id]))[0]
 
     async def categories(self, scope: Scope, user: Principal) -> list[str]:
@@ -1015,9 +1027,11 @@ class TaskService:
         work days they're invited to and dated tasks assigned to them or their teams.
         """
         if end < start:
-            raise _fail("The end date is before the start date")
+            raise _fail(
+                "The end date is before the start date", key="stax.error.date_range_backwards"
+            )
         if (end - start).days > 400:
-            raise _fail("Pick a range of at most a year")
+            raise _fail("Pick a range of at most a year", key="stax.error.date_range_too_long")
         events: list[CalEvent] = []
         if user.is_admin:
             days = await self.repo.owned_workdays(scope, user.id, start, end)
