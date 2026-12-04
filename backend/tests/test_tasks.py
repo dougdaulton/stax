@@ -22,7 +22,7 @@ from app.adapters.sql.tables import (
 from app.domain.rules import DELAY_CONSEQUENCE_ERROR
 from app.domain.tasks import month_grid, parse_month, preview_import, strip_list_prefix
 
-from .conftest import PERSONA, TENANT, tx
+from .conftest import OTHER_TENANT, PERSONA, TENANT, tx
 
 pytestmark = pytest.mark.anyio
 
@@ -155,11 +155,17 @@ async def test_member_reads_only_tasks_assigned_to_them(app, admin, member):
 async def test_rows_from_another_household_are_absent(app, admin):
     uid, a = admin
     async with tx(app) as s:
-        lst = ListRow(name="x", type="master", owner_user_id=uid, tenant_id="other", persona_id="p")
+        lst = ListRow(
+            name="x", type="master", owner_user_id=uid, tenant_id=OTHER_TENANT, persona_id="p"
+        )
         s.add(lst)
         await s.flush()
         t = TaskRow(
-            list_id=lst.id, title="Elsewhere", created_by=uid, tenant_id="other", persona_id="p"
+            list_id=lst.id,
+            title="Elsewhere",
+            created_by=uid,
+            tenant_id=OTHER_TENANT,
+            persona_id="p",
         )
         s.add(t)
         await s.flush()
