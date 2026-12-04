@@ -27,7 +27,7 @@ export function DayOfWeekStrip({ daysOfWeek }: { daysOfWeek: number[] }) {
             className={`flex size-5 items-center justify-center rounded-full text-[9px] font-semibold ${
               isScheduled
                 ? "bg-brand-600 text-white"
-                : "bg-gray-100 text-gray-400"
+                : "bg-gray-100 text-gray-600"
             } ${isToday ? "ring-2 ring-offset-1 ring-brand-700" : ""}`}
           >
             {letter}

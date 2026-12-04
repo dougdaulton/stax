@@ -12,6 +12,7 @@ import {
   StatusBadge,
 } from "@/app/(app)/tasks/task-card";
 import { formatCents, type TaskDTO } from "@/lib/task-types";
+import { tagChipStyle } from "@/lib/tag-style";
 
 export function JobCard({ task }: { task: TaskDTO }) {
   const overdue = isOverdue(task);
@@ -49,7 +50,7 @@ export function JobCard({ task }: { task: TaskDTO }) {
               <span
                 key={tag.id}
                 className="rounded-full px-2 py-0.5 text-xs font-medium"
-                style={{ backgroundColor: `${tag.color}26`, color: tag.color }}
+                style={tagChipStyle(tag.color)}
               >
                 #{tag.name}
               </span>

@@ -23,7 +23,7 @@ export function ViewSwitcher() {
           className={
             mode === value
               ? "rounded-md bg-white px-2.5 py-1 font-semibold text-brand-700 shadow-sm"
-              : "rounded-md px-2.5 py-1 font-medium text-gray-500 hover:text-gray-800"
+              : "rounded-md px-2.5 py-1 font-medium text-gray-600 hover:text-gray-800"
           }
         >
           {t(value)}

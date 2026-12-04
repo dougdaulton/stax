@@ -98,7 +98,7 @@ export default async function ChoresPage() {
                         {formatCents(t.last30Cents)}
                       </span>{" "}
                       last 30 days
-                      <span className="mx-1.5 text-gray-300">·</span>
+                      <span className="mx-1.5" aria-hidden>·</span>
                       {formatCents(t.totalCents)} all-time
                     </span>
                   </li>

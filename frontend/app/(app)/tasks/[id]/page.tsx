@@ -17,6 +17,7 @@ import {
   StatusBadge,
 } from "../task-card";
 import { DeleteTaskButton, TaskEditForm } from "../task-edit-form";
+import { tagChipStyle } from "@/lib/tag-style";
 
 export default async function TaskDetailPage({
   params,
@@ -76,10 +77,7 @@ export default async function TaskDetailPage({
                   <span
                     key={tag.id}
                     className="rounded-full px-2 py-0.5 text-xs font-medium"
-                    style={{
-                      backgroundColor: `${tag.color}26`,
-                      color: tag.color,
-                    }}
+                    style={tagChipStyle(tag.color)}
                   >
                     #{tag.name}
                   </span>
