@@ -1,9 +1,7 @@
 Stax backend
 
-Parts of app/adapters/sql/base.py (the declarative base naming
-convention, the UUID/timestamp/tenant column mixins and the scoped-read
-function) and the error-envelope and session conventions in app/api/
-are adapted from Sane (tortu-ai/sane, core/backend/sane_core), which is
+The error-envelope and session conventions in app/api/ and
+app/adapters/sql/auth_store.py are adapted from Sane (tortu-ai/sane, core/backend/sane_core), which is
 licensed under the Apache License, Version 2.0.
 
 Copyright 2026 Tortu

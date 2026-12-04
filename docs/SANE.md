@@ -11,10 +11,43 @@ pinned to sane-core 1.1.0a3 (`backend/pyproject.toml`: the dependency, the git
 tag in `[tool.uv.sources]` and `[tool.sane].sane_core_version`; bump all three
 together). Stax's own routers mount first through `extra_routers`, so its
 `/api/v1/health` and sign-in routes answer where Sane has the same path. Its
-own database adapter, users and sign-in stay until the next steps move them
-onto Sane's (schema, then sign-in). Sane runs only on Postgres, in dev and the
-browser smoke tests too; the backend tests still run on SQLite as well until
-the tables move into the `stax` schema.
+users and sign-in stay its own until the next step moves them onto Sane's.
+Sane runs only on Postgres, in dev, tests and the browser smoke tests too.
+
+### Stax's tables and migrations
+
+Sane's tables live in the `sane` Postgres schema and Stax's in the `stax`
+schema, in one database (Sane's docs/DATA_MODEL.md). Each schema has its own
+Alembic track: Sane's ships inside sane-core, Stax's is `backend/alembic/`
+(its version table is `stax.alembic_version`). One command runs both, Sane's
+first, from `backend/`:
+
+```bash
+uv run python -m sane_core.cli db upgrade
+```
+
+The compose `migrate` service, `scripts/dev.sh`, the browser smoke tests and CI
+all run that. `uv run alembic ...` in `backend/` works on Stax's track alone
+(`alembic check`, `alembic revision --autogenerate`).
+
+- **Group link:** the household is one Sane group. Every household row's
+  `tenant_id` is a real foreign key to `sane.tenants.id` (Sane's
+  `TenantScopedMixin`). Standalone Stax is one group, slug `stax`
+  (`STAX_GROUP`, display name `STAX_GROUP_NAME`), found or made on first use by
+  `adapters/sql/groups.py::ensure_group` through `Container.group_id()`. It
+  replaces the old `STAX_TENANT_ID` setting (`local`).
+- **Ids** are UUIDv7 strings (`sane_core.database.new_uuid`, through Sane's
+  `UUIDMixin`); `created_at`/`updated_at` pairs come from Sane's
+  `TimestampMixin`.
+- **Old databases:** migration 0001 is a fresh baseline in the `stax` schema;
+  it replaces the old track's 0001 (which converted the Drizzle tables in
+  place) and 0002 (which unlinked old recurrence spawns). It refuses to run on
+  a database that still has the pre-Sane tables in `public`, so a redeploy
+  can't come up empty beside them: their rows move across with the import
+  script first (a later pull request). That import has to carry 0002's data
+  fix too, and map the old `local` tenant onto the household's group.
+  `backend/tests/fixtures/drizzle_*.sql` keep the old app's schema and sample
+  data for its tests.
 
 ### Costs, through Sane's costs plugin
 
@@ -56,7 +89,7 @@ When tortu-ai/sane goes public, delete the deploy key on sane, the
 | Domain rules | `backend/app/domain/` | stdlib only | stays where it is, unchanged |
 | Ports | `domain/ports.py` and each domain's repository `Protocol` | domain | unchanged; Sane adapters implement them |
 | Task view | `domain/task_view.py` | domain | feeds Sane page blocks instead of React props |
-| SQL adapter | `adapters/sql/` | SQLAlchemy | tables move onto `sane_core.database.Base` |
+| SQL adapter | `adapters/sql/` | SQLAlchemy + sane-core | tables in the `stax` schema, on Sane's mixins |
 | Outside services | `adapters/standalone/` | httpx, pywebpush, anthropic | Resend, push, weather and the Anthropic key become managed Connections |
 | HTTP | `api/` | FastAPI | routers mount in the Sane app's `api/v1` |
 
@@ -64,18 +97,24 @@ When tortu-ai/sane goes public, delete the deploy key on sane, the
 
 - **Tenancy:** every household table (tasks, lists, teams, projects, payments,
   work days, invites, comments, media, roadmap, assistant chats, the audit log)
-  carries `tenant_id` + `persona_id` (`String(100)`, one composite index each)
-  through `TenantScopedMixin`. Every read of those tables goes through one
-  function, `adapters/sql/base.py::scoped()` (Sane's `scope_to_tenant`). Rows
-  outside the scope are absent (404), never 403. Standalone runs use `local` /
-  `default`; `api/deps.py::tenant_scope` is the only place that decides, and
-  under Sane it becomes `get_tenant_scope`.
+  carries `tenant_id` (a foreign key to `sane.tenants`) + `persona_id`, with
+  one composite index each, through Sane's `TenantScopedMixin`. Every read of
+  those tables goes through one function, `adapters/sql/base.py::scoped()`,
+  which is Sane's `scope_to_tenant` with `include_deleted=True`: the queries on
+  tasks and payments already leave soft-deleted rows out where they should
+  (`deleted_at IS NULL`), so Sane's soft-delete filter isn't added on top and
+  no read changes. Rows outside the scope are
+  absent (404), never 403. Standalone runs use the household's one group and
+  the `default` persona; `api/deps.py::tenant_scope` is the only place that
+  decides, and it becomes `get_tenant_scope` once people are Sane users with
+  memberships.
 - **Join tables and users are not tenant-scoped**, as Sane's `users` isn't:
   they're only reached through a scoped parent. Stax's own rules (the admin's
   list is private, crew see their own jobs and their team's) sit on top of the
   tenant scope, in `domain/`.
-- **Tables:** `String(36)` UUID ids, timezone-aware timestamps, Sane's
-  constraint naming convention, plain-text enums with CHECK constraints.
+- **Tables:** `String(36)` UUIDv7 ids, timezone-aware timestamps (Sane's
+  mixins), Sane's constraint naming convention (`schema_metadata("stax")`),
+  plain-text enums with CHECK constraints, jsonb documents.
 - **Errors:** `{error, message, hint?, trace_id}` with Sane's slugs
   (`not_authenticated` 401, `not_allowed` 403, `not_found` 404,
   `validation_error` 422, `upstream_error` 502).
@@ -87,17 +126,18 @@ When tortu-ai/sane goes public, delete the deploy key on sane, the
 - **Audit:** state changes write `audit_log` rows through the `AuditLog` port.
 - **API:** everything under `/api/v1`, health at `/api/v1/health`.
 
-The conventions are copied, not imported, because Sane is private; see
-`backend/NOTICE`.
+The table conventions now come from sane-core itself. The error envelope and
+session conventions were copied before sane-core was a dependency (see
+`backend/NOTICE`); they move onto Sane's own code with sign-in.
 
 ## Where this differs from Sane today
 
 - **Settings names** are unprefixed (`DATABASE_URL`, `AUTH_GOOGLE_ID`, …) so the
   existing `.env` keeps working. Sane would prefix app settings.
-- **One migration** (`0001_stax_schema`) adopts the old Drizzle tables in place:
-  Postgres enums become text with CHECKs, timestamps become UTC-aware, household
-  rows get the tenant columns. The old Auth.js tables (`accounts`, `sessions`,
-  `verification_tokens`) stay, unused, and are excluded from `alembic check`.
+- **Users, sessions and sign-in tokens** are Stax's own tables (`stax.users`,
+  `stax.auth_sessions`, `stax.magic_link_tokens`) until sign-in moves onto
+  Sane's. Stax's household roles (admin, captain, member) stay on
+  `stax.users.role`; under Sane they become the group membership's role.
 - **The Anthropic key** an admin saves in Settings is stored encrypted in
   `settings` (AES-GCM, same format the old app wrote). Under Sane it becomes a
   Connection.
