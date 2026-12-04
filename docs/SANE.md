@@ -16,6 +16,21 @@ onto Sane's (schema, then sign-in). Sane runs only on Postgres, in dev and the
 browser smoke tests too; the backend tests still run on SQLite as well until
 the tables move into the `stax` schema.
 
+### Costs, through Sane's costs plugin
+
+Stax declares its running costs in `backend/pyproject.toml`
+(`[[tool.sane.costs.fixed]]`) for Sane's optional costs plugin,
+`sane-plugin-costs` 0.1.0. It installs from the same Sane release tag as
+sane-core (`[tool.uv.sources]`, subdirectory `plugins/costs`) and is pinned in
+`[tool.sane.plugins]`, the only plugins the host loads; bump the dependency,
+the tag and the pin together. The plugin serves the declaration at
+`GET /api/v1/plugins/costs` to an app-owned service key with `costs.read`, one
+key per reading service; the keys live in Sane's tables, which Stax's database
+doesn't hold until its schema moves onto Sane. `SANE_PLUGINS_DISABLED=costs`
+switches it off. A bad declaration fails the plugin at startup (the app still
+boots), so `tests/test_costs.py` checks the real file. See
+[`Costs.md`](Costs.md).
+
 ### Installing sane-core while tortu-ai/sane is private
 
 uv installs sane-core from the Sane repo at its release tag. The repo is
