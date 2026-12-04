@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.adapters.sql.tables import ListRow, PaymentRow, TagRow, TaskTagRow
 
-from .conftest import PERSONA, TENANT, tx
+from .conftest import OTHER_TENANT, PERSONA, TENANT, tx
 from .crew_helpers import (
     add_media_row,
     audit_actions,
@@ -121,7 +121,7 @@ async def test_deactivated_people_and_other_households_are_out_of_reach(app, hou
     async with tx(app) as s:
         (await s.get(UserRow, gone)).deactivated_at = app.state.container.clock.now()
     mine = await make_task(app, owner)
-    theirs = await make_task(app, owner, tenant_id="other-household")
+    theirs = await make_task(app, owner, tenant_id=OTHER_TENANT)
     admin = await household.client_for(owner)
     assert (await _assign(admin, mine, userId=gone)).json()["message"] == "Assignee not found"
     r = await _assign(admin, theirs, userId=wren)
