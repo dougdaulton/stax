@@ -3,13 +3,14 @@
 Run on their own by the "Tenant isolation" CI job (`pytest -m isolation`,
 from Sane's tenant-isolation workflow), and by the full backend job too.
 
-Stax's tenant scope today is ``tenant_id`` + ``persona_id`` on every
-household table (``TenantScopedMixin``), and every read of those tables goes
-through one function, ``adapters/sql/base.py::scoped()``. The HTTP API takes
-the scope from one place, ``api/deps.py::tenant_scope`` (``local`` /
-``default`` in a standalone run), so these probes put another household's rows
-in the same database and check that they are absent (404, never 403) through
-the API, and through the SQL repository with two scopes side by side.
+Stax's tenant scope is ``tenant_id`` (the household's Sane group, a foreign
+key to ``sane.tenants``) + ``persona_id`` on every household table (Sane's
+``TenantScopedMixin``), and every read of those tables goes through one
+function, ``adapters/sql/base.py::scoped()``. The HTTP API takes the scope from
+one place, ``api/deps.py::tenant_scope`` (the household's group and the
+``default`` persona in a standalone run), so these probes put a second group's
+rows in the same database and check that they are absent (404, never 403)
+through the API, and through the SQL repository with two scopes side by side.
 """
 
 from __future__ import annotations
@@ -23,11 +24,9 @@ from app.adapters.sql.tasks import SqlTaskRepository
 from app.domain.models import Scope
 from app.domain.tasks import NewTask, TaskFilters
 
-from .conftest import PERSONA, TENANT, tx
+from .conftest import OTHER_TENANT, PERSONA, TENANT, tx
 
 pytestmark = [pytest.mark.anyio, pytest.mark.isolation]
-
-OTHER_TENANT = "isolation-other"
 
 # Tables that hold no household data of their own: users and sign-in (Sane's
 # `users` isn't tenant-scoped either), instance settings, and join tables that
@@ -126,7 +125,10 @@ async def test_api_cannot_change_another_households_rows(app, household):
 
 @pytest.mark.parametrize(
     ("tenant", "persona"),
-    [pytest.param(OTHER_TENANT, PERSONA, id="other-tenant"), (TENANT, "elsewhere")],
+    [
+        pytest.param(OTHER_TENANT, PERSONA, id="other-tenant"),
+        pytest.param(TENANT, "elsewhere", id="other-persona"),
+    ],
 )
 async def test_repository_reads_and_writes_stay_in_scope(app, household, tenant, persona):
     owner = await household.person("Pat Parent", "admin")
