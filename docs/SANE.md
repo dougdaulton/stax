@@ -23,11 +23,15 @@ Alembic track: Sane's ships inside sane-core, Stax's is `backend/alembic/`
 first, from `backend/`:
 
 ```bash
-uv run python -m sane_core.cli db upgrade
+uv run python -m app.cli db upgrade
 ```
 
-The compose `migrate` service, `scripts/dev.sh`, the browser smoke tests and CI
-all run that. `uv run alembic ...` in `backend/` works on Stax's track alone
+`python -m app.cli` is Sane's CLI with Stax's additions: it takes the plain
+`postgresql://` URL the compose files give, refuses a database from before Sane
+with a pointer to the one-time import (`import-legacy`,
+[`Import_Legacy.md`](Import_Legacy.md)), and otherwise runs Sane's commands. The
+compose `migrate` service runs it; `scripts/dev.sh`, the browser smoke tests and
+CI run `python -m sane_core.cli db upgrade`, the same upgrade. `uv run alembic ...` in `backend/` works on Stax's track alone
 (`alembic check`, `alembic revision --autogenerate`).
 
 - **Group link:** the household is one Sane group. Every household row's

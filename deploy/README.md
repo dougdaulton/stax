@@ -160,21 +160,31 @@ cd /opt/stax/deploy
 docker volume create stax_pgdata
 docker run --rm -v <old volume from step 1>:/from:ro -v stax_pgdata:/to alpine \
   sh -c 'cp -a /from/. /to/'
+prod up -d db
+# The copy's old database becomes stax_legacy; production gets a new, empty one.
+prod exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
+  -c "ALTER DATABASE \"$POSTGRES_DB\" RENAME TO stax_legacy" -c "CREATE DATABASE \"$POSTGRES_DB\""'
+prod run --rm migrate                        # Sane's track, then Stax's 0001, on the empty one
+legacy() { prod run --rm migrate sh -c 'python -m app.cli import-legacy --from-url "${DATABASE_URL%/*}/stax_legacy" "$@"' legacy "$@"; }
+legacy                                       # dry run: counts, problems, nothing written
+legacy --apply                               # only once the dry run shows no problems
 prod up -d
-prod logs migrate                            # Sane's track, then Stax's 0001
 prod ps                                      # db, backend, frontend, backup up; backend healthy
 ```
 
 (If the old compose files are already gone after `git pull`, stop the
 containers by name, as in the comment.)
 
-`up -d` runs the one-shot `migrate` service before the backend starts
-(`python -m sane_core.cli db upgrade`: Sane's tables in the `sane` schema, then
-Stax's in the `stax` schema). The old app's tables sit in `public`, and Stax's
-0001 refuses to run while they're there, so the switch waits for the import
-script that moves their rows across (not written yet); until then, don't run
-this step on the production volume. Leave the old containers stopped, not
-removed, until you're happy (see Rollback).
+The old app's tables sit in `public`, and Stax's tables on Sane can't be made
+in the same database (`db upgrade` refuses one that still holds them). So the
+copied database is renamed `stax_legacy`, a new one is upgraded
+(`python -m app.cli db upgrade`: Sane's tables in the `sane` schema, then
+Stax's in the `stax` schema), and the one-time import reads `stax_legacy` and
+writes the rows across. It only reads `stax_legacy`. A dry run is the default;
+`--apply` writes everything in one transaction, or nothing if any row fails.
+[`docs/Import_Legacy.md`](../docs/Import_Legacy.md) says what it carries and
+how to rehearse it on a copy first. Leave the old containers stopped, not
+removed, until you're happy (see Rollback); drop `stax_legacy` then too.
 
 ### 8. Switch the demo over
 
