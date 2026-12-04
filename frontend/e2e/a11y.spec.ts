@@ -47,11 +47,21 @@ async function expectNoViolations(page: Page, testInfo: TestInfo, label: string)
   expect(found, `axe found WCAG A/AA violations on ${label}`).toEqual([]);
 }
 
+/**
+ * Presses a demo sign-in button once the login page has settled. A press
+ * that lands while the page is still loading can lose the redirect, so wait
+ * for the network to go quiet first and give the redirect room.
+ */
+async function signIn(page: Page, button: { name: string | RegExp }, to: RegExp) {
+  await page.goto("/login");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", button).first().click();
+  await expect(page).toHaveURL(to, { timeout: 15_000 });
+}
+
 /** Signs in as the demo admin and waits for the master list. */
 async function enterAsAdmin(page: Page) {
-  await page.goto("/login");
-  await page.getByRole("button", { name: "Enter as admin (demo / demo)" }).click();
-  await expect(page).toHaveURL(/\/tasks$/);
+  await signIn(page, { name: "Enter as admin (demo / demo)" }, /\/tasks$/);
   await expect(page.getByRole("heading", { level: 1, name: "Tasks" })).toBeVisible();
 }
 
@@ -119,10 +129,8 @@ for (const theme of THEMES) {
 
     test("my jobs", async ({ page }, testInfo) => {
       await stayLocal(page);
-      await page.goto("/login");
       // The persona buttons read "<name> Member" or "<name> Captain".
-      await page.getByRole("button", { name: /Member$/ }).first().click();
-      await expect(page).toHaveURL(/\/jobs$/);
+      await signIn(page, { name: /Member$/ }, /\/jobs$/);
       await expect(page.getByRole("heading", { level: 1, name: "My Jobs" })).toBeVisible();
       await expectNoViolations(page, testInfo, `jobs-${theme}`);
     });
