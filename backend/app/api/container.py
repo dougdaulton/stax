@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 
 from ..adapters.sql.database import Database
+from ..adapters.sql.groups import ensure_group
 from ..adapters.standalone.mail import LogMailer, ResendMailer
 from ..adapters.standalone.notify import LogNotifier
 from ..config import Settings
@@ -28,6 +29,7 @@ class Container:
     notifier: Notifier | None
     policy: AccessPolicy
     signin_ip_limiter: SlidingWindowLimiter
+    _group_id: str | None = field(default=None, init=False)
 
     @classmethod
     def build(cls, settings: Settings, **overrides: object) -> Container:
@@ -53,6 +55,16 @@ class Container:
         )
         parts.update(overrides)
         return cls(**parts)  # type: ignore[arg-type]
+
+    async def group_id(self) -> str:
+        """The id of the household's group in ``sane.tenants``, made on first use."""
+        if self._group_id is None:
+            async for s in self.db.session():
+                self._group_id = await ensure_group(
+                    s, self.settings.stax_group, self.settings.stax_group_name
+                )
+        assert self._group_id is not None
+        return self._group_id
 
     async def close(self) -> None:
         await self.http.aclose()

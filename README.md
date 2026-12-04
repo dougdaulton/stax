@@ -60,9 +60,9 @@ All of the logic is Python. The screens are a thin Next.js app.
 - **Screens** ([`frontend/`](frontend)): Next.js 15, React 19,
   Tailwind 4, Serwist for the service worker. Server components and actions call
   the API with the visitor's session; Next proxies `/api/*` to it.
-- **Sane-ready.** The backend follows Sane's conventions (tenant/persona scoping
-  through one scoped read, the error envelope, hashed server-side sessions), so
-  moving onto sane-core means swapping adapters. See
+- **On sane-core.** The API is built by sane-core, and Stax's tables live in
+  their own `stax` Postgres schema beside Sane's, scoped to the household's Sane
+  group through one scoped read. Sign-in moves onto Sane's next. See
   [`docs/SANE.md`](docs/SANE.md).
 - **Layout** follows the Sane App Dev Standard: one tree at the repo root, in
   the shape `sane init` writes (`backend/app/` with `domain/`, `adapters/` and
@@ -76,9 +76,10 @@ All of the logic is Python. The screens are a thin Next.js app.
 
 Every pull request runs [CI](.github/workflows/ci.yml):
 
-- **Backend:** ruff (lint and format), pytest on SQLite and Postgres against a
-  real migrated database, and `alembic upgrade head` + `alembic check` on an
-  empty Postgres, so a model change without a migration fails.
+- **Backend:** ruff (lint and format), pytest on Postgres against a real
+  migrated database, and the deploy step (`python -m sane_core.cli db upgrade`)
+  + `alembic check` on an empty Postgres, so a model change without a migration
+  fails.
 - **Screens:** type-check, ESLint, unit tests (Vitest), a production build, and
   browser smoke tests (Playwright) against demo mode.
 - **Images:** both Docker images build.

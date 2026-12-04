@@ -67,8 +67,10 @@ class Settings(BaseSettings):
     # starting data each night. Empty turns the nightly reset off.
     demo_reset_at: str = "04:00"
 
-    # Tenancy. Standalone runs are one tenant + one persona (Sane's local/default).
-    stax_tenant_id: str = "local"
+    # Tenancy. Standalone Stax is one household: one Sane group (a row in
+    # sane.tenants, found or made by its slug) and one persona inside it.
+    stax_group: str = "stax"
+    stax_group_name: str = "Stax"
     stax_persona_id: str = "default"
 
     session_cookie_name: str = "sane_session"
