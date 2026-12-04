@@ -30,6 +30,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    # pip-audit (the Security job) audits this environment through its pip,
+    # and uv venvs have none. Sane carries it the same way, via pip-audit.
+    "pip>=26.3",
     "pytest>=8.2",
     "ruff>=0.6",
 ]

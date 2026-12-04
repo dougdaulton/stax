@@ -149,7 +149,11 @@ any `.env*` file but the template, or if the template holds a value.
 ### Deploy
 
 Merging to `main` builds both images and pushes them to GHCR, tagged with the
-commit SHA. Deploying is manual for now; the steps, including the one-time
+commit SHA, once Sane's release gate passes ([`publish.yml`](.github/workflows/publish.yml)):
+gitleaks, Semgrep, `pip-audit` and `pnpm audit`, plus a Trivy scan of both
+images that fails on HIGH or CRITICAL vulnerabilities with a fix. A pull
+request that changes what goes into the images runs the gate without
+publishing. Deploying is manual for now; the steps, including the one-time
 cutover from the old Next.js-only stack, are in
 [`deploy/README.md`](deploy/README.md). The demo's steps are
 in [`docs/DEMO.md`](docs/DEMO.md).

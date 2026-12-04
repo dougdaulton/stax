@@ -19,6 +19,12 @@ COPY . .
 RUN mkdir -p public && pnpm build
 
 FROM node:24-alpine AS runner
+# Pull Alpine's security fixes the base image doesn't have yet (the release
+# gate fails on any HIGH or CRITICAL with a fix). Then remove npm: the runtime
+# only runs `node server.js`, and npm's bundled packages (tar among them) are
+# most of what Trivy flags. Same as Sane's own screens image.
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build /app/.next/standalone ./
