@@ -153,24 +153,24 @@ def fmt_time(t: time | None) -> str:
     return t.strftime("%H:%M") if t else ""
 
 
-def parse_date(value: str | None, message: str) -> date:
+def parse_date(value: str | None, message: str, *, key: str) -> date:
     if not value or not _DATE.match(value):
-        raise ValidationFailed(message)
+        raise ValidationFailed(message, key=key)
     try:
         return date.fromisoformat(value)
     except ValueError as exc:
-        raise ValidationFailed(message) from exc
+        raise ValidationFailed(message, key=key) from exc
 
 
-def parse_time(value: str | None, message: str) -> time | None:
+def parse_time(value: str | None, message: str, *, key: str) -> time | None:
     if value is None:
         return None
     if not _TIME.match(value):
-        raise ValidationFailed(message)
+        raise ValidationFailed(message, key=key)
     try:
         return time.fromisoformat(value if len(value) == 8 else value + ":00")
     except ValueError as exc:
-        raise ValidationFailed(message) from exc
+        raise ValidationFailed(message, key=key) from exc
 
 
 def _dedupe(ids: Sequence[str]) -> list[str]:
@@ -352,27 +352,46 @@ class WorkDayService:
     ) -> str:
         _admin(user)
         # The same checks, in the same order, as the old zod schema.
-        d = parse_date(day, "Date must be YYYY-MM-DD")
-        start = parse_time(start_time, "Time must be HH:MM")
-        end = parse_time(end_time, "Time must be HH:MM")
+        d = parse_date(day, "Date must be YYYY-MM-DD", key="stax.error.date_format")
+        start = parse_time(start_time, "Time must be HH:MM", key="stax.error.time_format")
+        end = parse_time(end_time, "Time must be HH:MM", key="stax.error.time_format")
         msg = (message or "").strip()
         if len(msg) > MESSAGE_MAX:
-            raise ValidationFailed(f"Message must be at most {MESSAGE_MAX} characters")
+            raise ValidationFailed(
+                f"Message must be at most {MESSAGE_MAX} characters",
+                key="stax.error.workday_message_too_long",
+                params={"max": MESSAGE_MAX},
+            )
         if any(not t for t in task_ids) or any(not i for i in invitee_ids):
-            raise ValidationFailed("Missing id")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
         if len(task_ids) > MAX_TASKS:
-            raise ValidationFailed(f"Stack at most {MAX_TASKS} jobs")
+            raise ValidationFailed(
+                f"Stack at most {MAX_TASKS} jobs",
+                key="stax.error.workday_jobs_max",
+                params={"max": MAX_TASKS},
+            )
         if not invitee_ids:
-            raise ValidationFailed("Invite at least one person")
+            raise ValidationFailed(
+                "Invite at least one person", key="stax.error.workday_invite_one"
+            )
         if len(invitee_ids) > MAX_INVITEES:
-            raise ValidationFailed(f"Invite at most {MAX_INVITEES} people")
+            raise ValidationFailed(
+                f"Invite at most {MAX_INVITEES} people",
+                key="stax.error.workday_invite_max",
+                params={"max": MAX_INVITEES},
+            )
         if d < self.clock.today():
-            raise ValidationFailed("Pick today or a future date")
+            raise ValidationFailed(
+                "Pick today or a future date", key="stax.error.date_today_or_later"
+            )
 
         invitees = _dedupe(invitee_ids)
         tasks = _dedupe(task_ids)
         if len(await self.repo.active_people(invitees)) != len(invitees):
-            raise NotFound("Some of those people aren't in the household")
+            raise NotFound(
+                "Some of those people aren't in the household",
+                key="stax.error.workday_people_unknown",
+            )
         now = self.clock.now()
         project_id = await self.repo.create_workday(
             scope,
@@ -422,15 +441,17 @@ class WorkDayService:
         (given as null clears them; not given keeps them)."""
         _admin(user)
         if not workday_id:
-            raise ValidationFailed("Missing id")
-        d = parse_date(new_date, "Date must be YYYY-MM-DD")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
+        d = parse_date(new_date, "Date must be YYYY-MM-DD", key="stax.error.date_format")
         if d < self.clock.today():
-            raise ValidationFailed("Pick today or a future date")
-        start = parse_time(start_time, "Times must be HH:MM")
-        end = parse_time(end_time, "Times must be HH:MM")
+            raise ValidationFailed(
+                "Pick today or a future date", key="stax.error.date_today_or_later"
+            )
+        start = parse_time(start_time, "Times must be HH:MM", key="stax.error.times_format")
+        end = parse_time(end_time, "Times must be HH:MM", key="stax.error.times_format")
         project = await self.repo.get_owned_workday(scope, user.id, workday_id)
         if project is None:
-            raise NotFound("Work day not found")
+            raise NotFound("Work day not found", key="stax.error.workday_not_found")
 
         patch: dict[str, object] = {"date": d, "status": "active"}
         if set_start:
@@ -455,10 +476,10 @@ class WorkDayService:
     async def cancel(self, scope: Scope, user: Principal, workday_id: str) -> None:
         _admin(user)
         if not workday_id:
-            raise ValidationFailed("Missing id")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
         project = await self.repo.get_owned_workday(scope, user.id, workday_id)
         if project is None:
-            raise NotFound("Work day not found")
+            raise NotFound("Work day not found", key="stax.error.workday_not_found")
         # archived == cancelled by the owner, for a work day.
         await self.repo.update_project(scope, project.id, self.clock.now(), status="archived")
         day = friendly_date(project.date or self.clock.today())
@@ -490,23 +511,34 @@ class WorkDayService:
         counter_note: str | None = None,
     ) -> None:
         if not workday_id:
-            raise ValidationFailed("Missing id")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
         if response not in RESPONSES:
-            raise ValidationFailed("Invalid response")
+            raise ValidationFailed("Invalid response", key="stax.error.response_invalid")
         is_counter = response == "countered"
         suggested: date | None = None
         if is_counter:
-            suggested = parse_date(counter_date, "Pick a date to suggest")
+            suggested = parse_date(
+                counter_date,
+                "Pick a date to suggest",
+                key="stax.error.workday_counter_date_required",
+            )
             if suggested < self.clock.today():
-                raise ValidationFailed("Suggested date must be today or later")
+                raise ValidationFailed(
+                    "Suggested date must be today or later",
+                    key="stax.error.workday_counter_date_past",
+                )
 
         if not await self.repo.has_invite(workday_id, user.id):
-            raise NotFound("You're not invited to this work day")
+            raise NotFound(
+                "You're not invited to this work day", key="stax.error.workday_not_invited"
+            )
         project = await self.repo.get(scope, workday_id)
         if project is None:
-            raise NotFound("Work day not found")
+            raise NotFound("Work day not found", key="stax.error.workday_not_found")
         if project.status == "archived":
-            raise ValidationFailed("This work day was cancelled")
+            raise ValidationFailed(
+                "This work day was cancelled", key="stax.error.workday_cancelled"
+            )
 
         note = (counter_note or "").strip()[:MESSAGE_MAX] or None
         await self.repo.set_response(
@@ -550,4 +582,4 @@ class WorkDayService:
 
 def _admin(user: Principal) -> None:
     if not user.is_admin:
-        raise AdminRequired("Only an admin can do that")
+        raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")

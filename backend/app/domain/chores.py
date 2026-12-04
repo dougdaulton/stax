@@ -170,15 +170,15 @@ class ChoreService:
 
     async def _require_family(self, scope: Scope, user: Principal) -> FamilyCircle:
         if not await self.repo.is_family_member(scope, user):
-            raise Forbidden(FAMILY_ONLY)
+            raise Forbidden(FAMILY_ONLY, key="stax.error.only_family")
         return await self.repo.ensure_family(scope)
 
     async def _chore(self, scope: Scope, circle: FamilyCircle, task_id: str) -> TaskRecord:
         if not task_id:
-            raise ValidationFailed("Missing id")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
         chore = await self.repo.get_chore(scope, circle.list_id, task_id)
         if chore is None:
-            raise NotFound("Chore not found")
+            raise NotFound("Chore not found", key="stax.error.chore_not_found")
         return chore
 
     # ---------- the circle
@@ -218,12 +218,12 @@ class ChoreService:
         circle = await self._require_family(scope, user)
         raw = (text or "").strip()
         if not raw:
-            raise ValidationFailed("Chore needs a title")
+            raise ValidationFailed("Chore needs a title", key="stax.error.chore_title_required")
         if len(raw) > MAX_CHORE_INPUT:
-            raise ValidationFailed("That's a bit long")
+            raise ValidationFailed("That's a bit long", key="stax.error.chore_title_too_long")
         parsed = parse_quick_add(raw, self.clock.today())
         if not parsed.title:
-            raise ValidationFailed("Chore needs a title")
+            raise ValidationFailed("Chore needs a title", key="stax.error.chore_title_required")
 
         # A recurring chore is its own series: every spawn copies this id forward.
         task_id = str(uuid.uuid4())
@@ -257,7 +257,7 @@ class ChoreService:
         circle = await self._require_family(scope, user)
         chore = await self._chore(scope, circle, task_id)
         if chore.completed_at is not None or chore.status in ("done", "verified", "paid"):
-            raise Conflict("Already done")
+            raise Conflict("Already done", key="stax.error.chore_already_done")
 
         now, today = self.clock.now(), self.clock.today()
         await self.repo.update_task(
@@ -341,12 +341,12 @@ class ChoreService:
         circle = await self._require_family(scope, user)
         chore = await self._chore(scope, circle, task_id)
         if chore.completed_at is None:
-            raise Conflict("Not done yet")
+            raise Conflict("Not done yet", key="stax.error.chore_not_done")
         if chore.status == "paid":
-            raise Conflict("Already paid out")
+            raise Conflict("Already paid out", key="stax.error.chore_already_paid")
         within = self.clock.now() - aware(chore.completed_at) <= UNDO_WINDOW  # type: ignore[operator]
         if not user.is_admin and not (chore.completed_by_user_id == user.id and within):
-            raise Forbidden("Undo window has passed")
+            raise Forbidden("Undo window has passed", key="stax.error.chore_undo_expired")
         # A spawned next occurrence stays: that's fine, it was due anyway.
         await self.repo.update_task(
             scope,
@@ -366,7 +366,9 @@ class ChoreService:
 
     async def delete(self, scope: Scope, user: Principal, task_id: str) -> None:
         if not user.is_admin:
-            raise AdminRequired("Only an admin can delete chores")
+            raise AdminRequired(
+                "Only an admin can delete chores", key="stax.error.admin_only_chore_delete"
+            )
         circle = await self.repo.ensure_family(scope)
         chore = await self._chore(scope, circle, task_id)
         now = self.clock.now()

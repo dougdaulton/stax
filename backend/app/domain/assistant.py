@@ -548,8 +548,15 @@ def reply_text(text: str, proposal: Sequence[ProposedTask] | None) -> str:
 # ---------------------------------------------------------------- commit validation
 
 
-def _bad(i: int, what: str) -> ValidationFailed:
-    return ValidationFailed(f"Task {i + 1}: {what}")
+_FIELD_INVALID = "stax.error.proposed_task.field_invalid"
+_FIELD_TOO_LONG = "stax.error.proposed_task.field_too_long"
+
+
+def _bad(
+    i: int, what: str, *, key: str, params: Mapping[str, object] | None = None
+) -> ValidationFailed:
+    """Task ``i``'s problem; ``key``'s text starts "Task {n}: "."""
+    return ValidationFailed(f"Task {i + 1}: {what}", key=key, params={"n": i + 1, **(params or {})})
 
 
 def _opt_text(raw: Mapping[str, Any], key: str, i: int, max_len: int, *, trim: bool) -> str | None:
@@ -557,10 +564,10 @@ def _opt_text(raw: Mapping[str, Any], key: str, i: int, max_len: int, *, trim: b
     if v is None:
         return None
     if not isinstance(v, str):
-        raise _bad(i, f"invalid {key}")
+        raise _bad(i, f"invalid {key}", key=_FIELD_INVALID, params={"field": key})
     out = v.strip() if trim else v
     if len(out) > max_len:
-        raise _bad(i, f"{key} is too long")
+        raise _bad(i, f"{key} is too long", key=_FIELD_TOO_LONG, params={"field": key})
     return out
 
 
@@ -569,31 +576,33 @@ def _opt_id(raw: Mapping[str, Any], key: str, i: int) -> str | None:
     if v is None:
         return None
     if not isinstance(v, str) or not v:
-        raise _bad(i, f"invalid {key}")
+        raise _bad(i, f"invalid {key}", key=_FIELD_INVALID, params={"field": key})
     return v
 
 
 def validate_proposal(source: Any) -> list[ProposedTask]:
     """The old ``proposalSchema``: every field checked, 1 to 100 tasks."""
     if not isinstance(source, list) or not source:
-        raise ValidationFailed("Nothing to commit")
+        raise ValidationFailed("Nothing to commit", key="stax.error.proposal_commit_empty")
     if len(source) > COMMIT_MAX:
-        raise ValidationFailed("Commits are capped at 100 tasks at a time")
+        raise ValidationFailed(
+            "Commits are capped at 100 tasks at a time", key="stax.error.proposal_commit_too_many"
+        )
     out: list[ProposedTask] = []
     for i, raw in enumerate(source):
         if not isinstance(raw, Mapping):
-            raise _bad(i, "invalid task")
+            raise _bad(i, "invalid task", key="stax.error.proposed_task.invalid")
         title = raw.get("title")
         if not isinstance(title, str) or not title.strip():
-            raise _bad(i, "a title is required")
+            raise _bad(i, "a title is required", key="stax.error.proposed_task.title_required")
         if len(title.strip()) > 300:
-            raise _bad(i, "the title is too long")
+            raise _bad(i, "the title is too long", key="stax.error.proposed_task.title_too_long")
         priority = raw.get("priority")
         if priority not in PRIORITIES:
-            raise _bad(i, "invalid priority")
+            raise _bad(i, "invalid priority", key="stax.error.proposed_task.priority_invalid")
         kind = raw.get("kind")
         if kind not in TASK_KINDS:
-            raise _bad(i, "invalid kind")
+            raise _bad(i, "invalid kind", key="stax.error.proposed_task.kind_invalid")
         value = raw.get("valueCents")
         if value is not None and (
             isinstance(value, bool)
@@ -601,24 +610,30 @@ def validate_proposal(source: Any) -> list[ProposedTask]:
             or value != int(value)
             or not 0 <= value <= 100_000_000
         ):
-            raise _bad(i, "invalid value")
+            raise _bad(i, "invalid value", key="stax.error.proposed_task.value_invalid")
         due = raw.get("dueDate")
         if due is not None and (not isinstance(due, str) or _valid_date(due) is None):
-            raise _bad(i, "due date must be YYYY-MM-DD")
+            raise _bad(
+                i, "due date must be YYYY-MM-DD", key="stax.error.proposed_task.due_date_format"
+            )
         rec = raw.get("recurrence")
         if rec is not None and rec not in RECURRENCE_RULES:
-            raise _bad(i, "invalid recurrence")
+            raise _bad(i, "invalid recurrence", key="stax.error.proposed_task.recurrence_invalid")
         tags = raw.get("tags", [])
         if not isinstance(tags, list) or len(tags) > TAG_CAP:
-            raise _bad(i, "a task can have at most 25 tags")
+            raise _bad(
+                i, "a task can have at most 25 tags", key="stax.error.proposed_task.too_many_tags"
+            )
         clean_tags: list[str] = []
         for t in tags:
             if not isinstance(t, str) or not t.strip() or len(t.strip()) > 50:
-                raise _bad(i, "tags must be 1 to 50 characters")
+                raise _bad(
+                    i, "tags must be 1 to 50 characters", key="stax.error.proposed_task.tag_length"
+                )
             clean_tags.append(t.strip())
         name = raw.get("assigneeName")
         if name is not None and not isinstance(name, str):
-            raise _bad(i, "invalid assigneeName")
+            raise _bad(i, "invalid assigneeName", key="stax.error.proposed_task.assignee_invalid")
         out.append(
             ProposedTask(
                 title=title.strip(),
@@ -670,18 +685,20 @@ class AssistantService:
     async def _ready(self, user: Principal) -> Mode:
         """Admins and captains only, and only with a key. Returns the prompt mode."""
         if not user.can_use_assistant:
-            raise Forbidden("The assistant is for admins and captains")
+            raise Forbidden(
+                "The assistant is for admins and captains", key="stax.error.assistant_roles"
+            )
         if not await self.model.configured():
-            raise AssistantNotConfigured(NOT_SET_UP)
+            raise AssistantNotConfigured(NOT_SET_UP, key="stax.error.assistant_not_set_up")
         return "admin" if user.is_admin else "captain"
 
     async def _owned(self, scope: Scope, user: Principal, conversation_id: str) -> Conversation:
         """Another person's chat is absent, not forbidden."""
         if not conversation_id:
-            raise ValidationFailed("Missing id")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
         c = await self.repo.get_conversation(scope, conversation_id)
         if c is None or c.owner_user_id != user.id:
-            raise NotFound(CHAT_NOT_FOUND)
+            raise NotFound(CHAT_NOT_FOUND, key="stax.error.chat_not_found")
         return c
 
     async def _placements(self, scope: Scope, user: Principal, mode: Mode) -> AssigneeOptions:
@@ -755,9 +772,9 @@ class AssistantService:
         convo = await self._owned(scope, user, conversation_id)
         user_text = (text or "").strip()
         if not user_text:
-            raise ValidationFailed("Type a message")
+            raise ValidationFailed("Type a message", key="stax.error.message_empty")
         if len(user_text) > MESSAGE_MAX:
-            raise ValidationFailed("That message is too long")
+            raise ValidationFailed("That message is too long", key="stax.error.message_too_long")
 
         history = await self.repo.messages(conversation_id)
         last = history[-1].created_at if history else None
@@ -805,15 +822,17 @@ class AssistantService:
     ) -> CommitResult:
         mode = await self._ready(user)
         if not message_id:
-            raise ValidationFailed("Missing id")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
         found = await self.repo.get_message(scope, message_id)
         if found is None or found[1] != user.id:
-            raise NotFound(PROPOSAL_NOT_FOUND)
+            raise NotFound(PROPOSAL_NOT_FOUND, key="stax.error.proposal_not_found")
         msg = found[0]
         if msg.role != "assistant":
-            raise ValidationFailed("That message has no proposal")
+            raise ValidationFailed(
+                "That message has no proposal", key="stax.error.proposal_missing"
+            )
         if msg.committed_at is not None:
-            raise Conflict("Already committed")
+            raise Conflict("Already committed", key="stax.error.already_committed")
 
         # Prefer the (possibly edited) batch the screen sent; fall back to stored.
         source = tasks_override if tasks_override is not None else (msg.proposal or [])
@@ -822,7 +841,7 @@ class AssistantService:
         # Claim the message before writing anything: two quick clicks (or two tabs)
         # can't both create the batch; the loser gets "Already committed".
         if not await self.repo.claim_commit(message_id, self.clock.now()):
-            raise Conflict("Already committed")
+            raise Conflict("Already committed", key="stax.error.already_committed")
 
         tag_ids = await self.tasks.ensure_tags(
             scope, clean_tag_names([n for t in clean for n in t.tags])

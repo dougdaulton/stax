@@ -1,21 +1,37 @@
 """Domain errors.
 
 Shaped like Sane's ``SaneError`` hierarchy (slug + HTTP status, message is
-``str(exc)``, optional hint) so a Sane adapter can subclass or map them 1:1.
-The core never imports FastAPI; the API layer turns these into the
-``{error, message, hint?, trace_id}`` envelope.
+``str(exc)``, optional hint, and string keys with ``params``) so a Sane adapter
+can subclass or map them 1:1. The core never imports FastAPI or Sane; the API
+layer turns these into the ``{error, message, hint?, trace_id}`` envelope, with
+``message`` (and ``hint``) in the request's language from the ``key``'s (and
+``hint_key``'s) text in ``app/locales`` (see docs/TRANSLATIONS.md). ``message``
+stays the English text, for logs and tests.
 """
 
 from __future__ import annotations
+
+from collections.abc import Mapping
 
 
 class StaxError(Exception):
     slug: str = "internal_error"
     status: int = 500
 
-    def __init__(self, message: str = "", *, hint: str | None = None) -> None:
+    def __init__(
+        self,
+        message: str = "",
+        *,
+        hint: str | None = None,
+        key: str | None = None,
+        params: Mapping[str, object] | None = None,
+        hint_key: str | None = None,
+    ) -> None:
         super().__init__(message)
         self.hint = hint
+        self.key = key
+        self.params = dict(params or {})
+        self.hint_key = hint_key
 
 
 class NotAuthenticated(StaxError):

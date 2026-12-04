@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 
 import { serverApi } from "@/lib/api/server";
 import { getCurrentUser, signInProviders } from "@/lib/authz";
+import { INVITE_ERRORS } from "@/lib/i18n/keys";
 
 type InvitePreview = {
   status: "pending" | "accepted" | "expired" | "invalid";
@@ -35,58 +37,60 @@ export default async function InvitePage({
   const googleSignInEnabled = providers.google;
 
   const invalid = invite.status !== "pending";
+  const t = await getTranslations("stax");
 
   if (invalid) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
           <h1 className="mb-2 text-lg font-semibold text-gray-900">
-            This invite isn&apos;t valid anymore
+            {t("invite.invalid.title")}
           </h1>
           <p className="mb-6 text-sm leading-relaxed text-gray-600">
-            It may have expired or already been used. Ask the person who
-            invited you to send a fresh link.
+            {t("invite.invalid.body")}
           </p>
           <Link
             href="/"
             className="text-sm font-medium text-brand-600 hover:text-brand-700"
           >
-            Go to Stax
+            {t("invite.invalid.home")}
           </Link>
         </div>
       </main>
     );
   }
 
-  const inviterFirstName = invite.inviterName ?? "The owner";
+  const inviterFirstName = invite.inviterName ?? t("invite.theOwner");
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <h1 className="mb-8 text-center text-3xl font-bold tracking-tight text-brand-700">
-          Stax
+          {t("app.name")}
         </h1>
 
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
           {verify ? (
             <div className="text-center">
               <h2 className="mb-2 text-lg font-semibold text-gray-900">
-                Check your email
+                {t("common.checkEmail")}
               </h2>
               <p className="text-sm leading-relaxed text-gray-600">
-                We sent you a sign-in link. Open it within 15 minutes to
-                accept your invite.
+                {t("invite.checkEmailBody")}
               </p>
             </div>
           ) : (
             <>
               <h2 className="mb-1 text-lg font-semibold text-gray-900">
-                You&apos;re invited{invite.name ? `, ${invite.name}` : ""}
+                {invite.name
+                  ? t("invite.titleNamed", { name: invite.name })
+                  : t("invite.title")}
               </h2>
               <p className="mb-5 text-sm leading-relaxed text-gray-600">
-                {inviterFirstName} invited you to <strong>Stax</strong> — the
-                place where your jobs get assigned, tracked, and paid. Sign in
-                to accept.
+                {t.rich("invite.body", {
+                  inviter: inviterFirstName,
+                  strong: (chunks) => <strong>{chunks}</strong>,
+                })}
               </p>
 
               {error ? (
@@ -94,11 +98,11 @@ export default async function InvitePage({
                   role="alert"
                   className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
                 >
-                  {error === "InvalidEmail"
-                    ? "Please enter a valid email address."
-                    : error === "RateLimited"
-                      ? "Too many sign-in emails from here. Wait a few minutes and try again."
-                      : "Something went wrong. Please try again."}
+                  {t(
+                    `invite.error.${
+                      (INVITE_ERRORS as readonly string[]).includes(error) ? error : "other"
+                    }`
+                  )}
                 </p>
               ) : null}
 
@@ -109,7 +113,7 @@ export default async function InvitePage({
                     htmlFor="email"
                     className="block text-sm font-medium text-gray-700"
                   >
-                    Your email
+                    {t("invite.emailLabel")}
                   </label>
                   <input
                     id="email"
@@ -119,14 +123,14 @@ export default async function InvitePage({
                     defaultValue={invite.email ?? ""}
                     autoComplete="email"
                     inputMode="email"
-                    placeholder="you@example.com"
+                    placeholder={t("common.emailPlaceholder")}
                     className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
                   />
                   <button
                     type="submit"
                     className="w-full rounded-lg bg-brand-600 px-4 py-2.5 font-medium text-white shadow-sm hover:bg-brand-700 active:bg-brand-900"
                   >
-                    Email me a sign-in link
+                    {t("common.emailMeALink")}
                   </button>
                 </form>
               ) : null}
@@ -135,7 +139,7 @@ export default async function InvitePage({
                 <div className="my-5 flex items-center gap-3">
                   <div className="h-px flex-1 bg-gray-200" />
                   <span className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                    or
+                    {t("common.or")}
                   </span>
                   <div className="h-px flex-1 bg-gray-200" />
                 </div>
@@ -149,7 +153,7 @@ export default async function InvitePage({
                     type="submit"
                     className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 font-medium text-gray-700 shadow-sm hover:bg-gray-50"
                   >
-                    Continue with Google
+                    {t("common.continueWithGoogle")}
                   </button>
                 </form>
               ) : null}
