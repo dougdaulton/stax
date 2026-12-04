@@ -101,14 +101,14 @@ class AiConfig:
         _admin(user)
         key = raw_key.strip()
         if len(key) < 8:
-            raise ValidationFailed("That key looks too short")
+            raise ValidationFailed("That key looks too short", key="stax.error.ai_key_too_short")
         if len(key) > 500:
-            raise ValidationFailed("That key looks too long")
+            raise ValidationFailed("That key looks too long", key="stax.error.ai_key_too_long")
         m = (model or "").strip()
         if len(m) > 100:
-            raise ValidationFailed("Invalid model")
+            raise ValidationFailed("Invalid model", key="stax.error.ai_model_invalid")
         if self.box is None:
-            raise ValidationFailed(NO_ENCRYPTION)
+            raise ValidationFailed(NO_ENCRYPTION, key="stax.error.ai_no_encryption")
         now = self.clock.now()
         await self.store.put(ANTHROPIC_KEY_SETTING, self.box.encrypt(key), now)
         if m:
@@ -123,4 +123,4 @@ class AiConfig:
 
 def _admin(user: Principal) -> None:
     if not user.is_admin:
-        raise AdminRequired("Only an admin can do that")
+        raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")

@@ -124,7 +124,10 @@ the API image; npm in the screens image), as Sane's own images do.
   plain-text enums with CHECK constraints, jsonb documents.
 - **Errors:** `{error, message, hint?, trace_id}` with Sane's slugs
   (`not_authenticated` 401, `not_allowed` 403, `not_found` 404,
-  `validation_error` 422, `upstream_error` 502).
+  `validation_error` 422, `upstream_error` 502), built by sane-core's
+  `error_response`. Each error names its string (`stax.error.*`) in
+  `backend/app/locales`, Stax's catalog on `sane_core.i18n`, so `message` comes
+  in the request's language; see `docs/TRANSLATIONS.md`.
 - **Auth:** opaque `secrets.token_hex(32)` session token in an httpOnly
   `sane_session` cookie, only its SHA-256 stored (`auth_sessions`); single-use
   hashed magic-link tokens (`magic_link_tokens`). Google OAuth via Authlib.

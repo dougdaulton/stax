@@ -1,0 +1,544 @@
+# English strings for Stax: the base language. Every key has English text.
+# msgid is a stable key, never the sentence; edit msgstr only.
+# Placeholders like {field} are filled in by Stax; keep them as they are.
+msgid ""
+msgstr ""
+"Project-Id-Version: Stax 0.3\n"
+"Report-Msgid-Bugs-To: Stax maintainers\n"
+"POT-Creation-Date: 2026-12-03 00:00+0000\n"
+"PO-Revision-Date: 2026-12-03 00:00+0000\n"
+"Last-Translator: Stax maintainers\n"
+"Language: en\n"
+"Language-Team: Stax\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "stax.error.access_invite_required"
+msgstr "You need an invite to join Stax"
+
+msgid "stax.error.add_proof_photo"
+msgstr "Add a proof photo first"
+
+msgid "stax.error.admin_deactivate"
+msgstr "Can't deactivate an admin"
+
+msgid "stax.error.admin_email_locked"
+msgstr "Can't change an admin's email here"
+
+msgid "stax.error.admin_only"
+msgstr "Only an admin can do that"
+
+msgid "stax.error.admin_only_chore_delete"
+msgstr "Only an admin can delete chores"
+
+msgid "stax.error.admin_only_instruction_media"
+msgstr "Only an admin can add instruction media"
+
+msgid "stax.error.admin_only_master_list"
+msgstr "Only an admin can read the master list"
+
+msgid "stax.error.admin_only_others_checklist"
+msgstr "Only an admin can print someone else's checklist"
+
+msgid "stax.error.admin_only_others_teams"
+msgstr "Only an admin can look up someone else's teams"
+
+msgid "stax.error.ai_demo_no_key"
+msgstr "The demo's assistant is a script and doesn't use a key"
+
+msgid "stax.error.ai_key_too_long"
+msgstr "That key looks too long"
+
+msgid "stax.error.ai_key_too_short"
+msgstr "That key looks too short"
+
+msgid "stax.error.ai_model_invalid"
+msgstr "Invalid model"
+
+msgid "stax.error.ai_no_encryption"
+msgstr "Set ENCRYPTION_KEY in the environment first so the key can be stored encrypted."
+
+msgid "stax.error.already_assigned"
+msgstr "Already assigned — unassign first"
+
+msgid "stax.error.already_committed"
+msgstr "Already committed"
+
+msgid "stax.error.assignee_not_found"
+msgstr "Assignee not found"
+
+msgid "stax.error.assistant_could_not_respond"
+msgstr "Claude couldn't respond just now — try again in a moment"
+
+msgid "stax.error.assistant_not_set_up"
+msgstr "The assistant isn't set up yet"
+
+msgid "stax.error.assistant_roles"
+msgstr "The assistant is for admins and captains"
+
+msgid "stax.error.attachments_invalid"
+msgstr "Invalid attachments"
+
+msgid "stax.error.chat_not_found"
+msgstr "Chat not found"
+
+msgid "stax.error.chore_already_done"
+msgstr "Already done"
+
+msgid "stax.error.chore_already_paid"
+msgstr "Already paid out"
+
+msgid "stax.error.chore_not_done"
+msgstr "Not done yet"
+
+msgid "stax.error.chore_not_found"
+msgstr "Chore not found"
+
+msgid "stax.error.chore_title_required"
+msgstr "Chore needs a title"
+
+msgid "stax.error.chore_title_too_long"
+msgstr "That's a bit long"
+
+msgid "stax.error.chore_undo_expired"
+msgstr "Undo window has passed"
+
+msgid "stax.error.color_invalid"
+msgstr "Invalid color"
+
+msgid "stax.error.comment_empty"
+msgstr "Comment cannot be empty"
+
+msgid "stax.error.comment_too_long"
+msgstr "Comment is too long (max 2000 characters)"
+
+msgid "stax.error.date_format"
+msgstr "Date must be YYYY-MM-DD"
+
+msgid "stax.error.date_range_backwards"
+msgstr "The end date is before the start date"
+
+msgid "stax.error.date_range_too_long"
+msgstr "Pick a range of at most a year"
+
+msgid "stax.error.date_today_or_later"
+msgstr "Pick today or a future date"
+
+msgid "stax.error.dependency_cycle"
+msgstr "That would create a dependency loop"
+
+msgid "stax.error.dependency_other_project"
+msgstr "Both tasks must be in this project"
+
+msgid "stax.error.dependency_self"
+msgstr "A task can't depend on itself"
+
+msgid "stax.error.description_too_long"
+msgstr "Description is too long"
+
+msgid "stax.error.email_in_use"
+msgstr "Another member already uses that email"
+
+msgid "stax.error.email_invalid"
+msgstr "Enter a valid email"
+
+msgid "stax.error.email_or_phone_required"
+msgstr "Provide at least an email or a phone number"
+
+msgid "stax.error.field_invalid"
+msgstr "Invalid {field}"
+
+msgid "stax.error.field_too_long"
+msgstr "{field} is too long (max {max} characters)"
+
+msgid "stax.error.file_empty"
+msgstr "File is empty"
+
+msgid "stax.error.file_missing"
+msgstr "Missing file"
+
+msgid "stax.error.google_not_configured"
+msgstr "Google sign-in isn't configured"
+
+msgid "stax.error.image_too_large"
+msgstr "Image is too large"
+
+msgid "stax.error.image_too_large_max"
+msgstr "Image is too large (max 15MB)"
+
+msgid "stax.error.image_unreadable"
+msgstr "That file isn't a readable image"
+
+msgid "stax.error.import_empty"
+msgstr "Nothing to import"
+
+msgid "stax.error.import_row_title_required"
+msgstr "Every row needs a title"
+
+msgid "stax.error.import_too_many"
+msgstr "Imports are capped at 100 tasks at a time"
+
+msgid "stax.error.input_invalid"
+msgstr "Invalid input"
+
+msgid "stax.error.instructions_too_long"
+msgstr "Instructions are too long"
+
+msgid "stax.error.internal"
+msgstr "Something went wrong on our side"
+
+msgid "stax.error.invite_accepted"
+msgstr "That invite was already accepted"
+
+msgid "stax.error.invite_not_found"
+msgstr "Invite not found"
+
+msgid "stax.error.job_cannot_complete"
+msgstr "Job can't be completed from its current state"
+
+msgid "stax.error.job_cannot_start"
+msgstr "Job can't be started from its current state"
+
+msgid "stax.error.job_not_found"
+msgstr "Job not found"
+
+msgid "stax.error.job_reopen_finished_only"
+msgstr "Only finished jobs can be reopened"
+
+msgid "stax.error.jobs_pick_one"
+msgstr "Pick at least one job"
+
+msgid "stax.error.last_admin"
+msgstr "There must be at least one admin"
+
+msgid "stax.error.linked_copy_required"
+msgstr "Task is not a linked copy"
+
+msgid "stax.error.master_task_not_found"
+msgstr "Master task not found"
+
+msgid "stax.error.media_delete_forbidden"
+msgstr "Only the uploader or an admin can delete this"
+
+msgid "stax.error.media_not_found"
+msgstr "Media not found"
+
+msgid "stax.error.media_role_invalid"
+msgstr "role must be \"instruction\" or \"proof\""
+
+msgid "stax.error.media_task_id_missing"
+msgstr "Missing taskId"
+
+msgid "stax.error.media_unsupported"
+msgstr "Unsupported file type. Use jpeg/png/webp/heic images or mp4/mov/webm videos."
+
+msgid "stax.error.member_missing"
+msgstr "Missing member"
+
+msgid "stax.error.member_not_found"
+msgstr "Member not found"
+
+msgid "stax.error.members_assign_failed"
+msgstr "Could not assign to the selected members"
+
+msgid "stax.error.members_pick_one"
+msgstr "Pick at least one member"
+
+msgid "stax.error.members_pick_one_of_team"
+msgstr "Pick at least one member of this team"
+
+msgid "stax.error.message_empty"
+msgstr "Type a message"
+
+msgid "stax.error.message_too_long"
+msgstr "That message is too long"
+
+msgid "stax.error.missing_id"
+msgstr "Missing id"
+
+msgid "stax.error.missing_task"
+msgstr "Missing task"
+
+msgid "stax.error.missing_task_id"
+msgstr "Missing task id"
+
+msgid "stax.error.name_required"
+msgstr "Name is required"
+
+msgid "stax.error.name_too_long"
+msgstr "Name is too long"
+
+msgid "stax.error.not_found"
+msgstr "Not found"
+
+msgid "stax.error.not_your_request"
+msgstr "Not your request"
+
+msgid "stax.error.not_your_task"
+msgstr "Not your task"
+
+msgid "stax.error.note_too_long"
+msgstr "Note is too long (max 2000 characters)"
+
+msgid "stax.error.note_under_500"
+msgstr "Keep the note under 500 characters"
+
+msgid "stax.error.nothing_selected"
+msgstr "Nothing selected"
+
+msgid "stax.error.only_family"
+msgstr "Family only"
+
+msgid "stax.error.own_placements_only"
+msgstr "You can only see your own placements"
+
+msgid "stax.error.payment_handle_too_long"
+msgstr "Payment handle is too long"
+
+msgid "stax.error.payment_job_not_finished"
+msgstr "“{title}” isn't finished yet"
+
+msgid "stax.error.payment_method_invalid"
+msgstr "Invalid payment method"
+
+msgid "stax.error.payment_method_required"
+msgstr "Pick how you paid"
+
+msgid "stax.error.payment_not_named_job"
+msgstr "“{title}” isn't {name}'s job"
+
+msgid "stax.error.payment_not_their_job"
+msgstr "“{title}” isn't their job"
+
+msgid "stax.error.payment_too_many_jobs"
+msgstr "Max {max} jobs per payment"
+
+msgid "stax.error.person_not_found"
+msgstr "Person not found"
+
+msgid "stax.error.person_or_team_pick_one"
+msgstr "Pick exactly one person or team"
+
+msgid "stax.error.phone_invalid"
+msgstr "Invalid phone number"
+
+msgid "stax.error.pool_assign_failed"
+msgstr "Could not assign those jobs — try again"
+
+msgid "stax.error.pool_claim_taken"
+msgstr "Someone else already requested one of those jobs — refresh and try again"
+
+msgid "stax.error.pool_jobs_gone"
+msgstr "Some of those jobs aren't available anymore — refresh and try again"
+
+msgid "stax.error.pool_none_available"
+msgstr "None of those jobs are still available — decline the request instead"
+
+msgid "stax.error.pool_pending_exists"
+msgstr "You already have a pending request"
+
+msgid "stax.error.pool_too_many"
+msgstr "Max 10 jobs per request"
+
+msgid "stax.error.project_not_found"
+msgstr "Project not found"
+
+msgid "stax.error.project_type_invalid"
+msgstr "Invalid project type"
+
+msgid "stax.error.proposal_commit_empty"
+msgstr "Nothing to commit"
+
+msgid "stax.error.proposal_commit_too_many"
+msgstr "Commits are capped at 100 tasks at a time"
+
+msgid "stax.error.proposal_missing"
+msgstr "That message has no proposal"
+
+msgid "stax.error.proposal_not_found"
+msgstr "Proposal not found"
+
+msgid "stax.error.proposed_task.assignee_invalid"
+msgstr "Task {n}: invalid assigneeName"
+
+msgid "stax.error.proposed_task.due_date_format"
+msgstr "Task {n}: due date must be YYYY-MM-DD"
+
+msgid "stax.error.proposed_task.field_invalid"
+msgstr "Task {n}: invalid {field}"
+
+msgid "stax.error.proposed_task.field_too_long"
+msgstr "Task {n}: {field} is too long"
+
+msgid "stax.error.proposed_task.invalid"
+msgstr "Task {n}: invalid task"
+
+msgid "stax.error.proposed_task.kind_invalid"
+msgstr "Task {n}: invalid kind"
+
+msgid "stax.error.proposed_task.priority_invalid"
+msgstr "Task {n}: invalid priority"
+
+msgid "stax.error.proposed_task.recurrence_invalid"
+msgstr "Task {n}: invalid recurrence"
+
+msgid "stax.error.proposed_task.tag_length"
+msgstr "Task {n}: tags must be 1 to 50 characters"
+
+msgid "stax.error.proposed_task.title_required"
+msgstr "Task {n}: a title is required"
+
+msgid "stax.error.proposed_task.title_too_long"
+msgstr "Task {n}: the title is too long"
+
+msgid "stax.error.proposed_task.too_many_tags"
+msgstr "Task {n}: a task can have at most 25 tags"
+
+msgid "stax.error.proposed_task.value_invalid"
+msgstr "Task {n}: invalid value"
+
+msgid "stax.error.reply_under_500"
+msgstr "Keep the reply under 500 characters"
+
+msgid "stax.error.request_already_resolved"
+msgstr "Request already resolved"
+
+msgid "stax.error.request_not_found"
+msgstr "Request not found"
+
+msgid "stax.error.response_invalid"
+msgstr "Invalid response"
+
+msgid "stax.error.roadmap_item_not_found"
+msgstr "Roadmap item not found"
+
+msgid "stax.error.roadmap_vote_invalid"
+msgstr "Vote up (1), down (-1) or take it back (0)"
+
+msgid "stax.error.role_invalid"
+msgstr "Invalid role"
+
+msgid "stax.error.self_deactivate"
+msgstr "You can't deactivate yourself"
+
+msgid "stax.error.self_role_change"
+msgstr "You can't change your own role"
+
+msgid "stax.error.sign_in_first"
+msgstr "Sign in first"
+
+msgid "stax.error.status_invalid"
+msgstr "Invalid status"
+
+msgid "stax.error.tag_empty"
+msgstr "Tags can't be empty"
+
+msgid "stax.error.tag_too_long"
+msgstr "Tags are at most 50 characters"
+
+msgid "stax.error.tags_too_many"
+msgstr "A task can have at most 25 tags"
+
+msgid "stax.error.task_not_found"
+msgstr "Task not found"
+
+msgid "stax.error.task_not_team_assigned"
+msgstr "This task isn't assigned to a team"
+
+msgid "stax.error.task_title_needed"
+msgstr "Task needs a title"
+
+msgid "stax.error.team_has_history"
+msgstr "This team has finished work on record, so it can't be deleted"
+
+msgid "stax.error.team_has_tasks"
+msgstr "This team still has assigned tasks — unassign them first"
+
+msgid "stax.error.team_name_required"
+msgstr "Team name is required"
+
+msgid "stax.error.team_name_too_long"
+msgstr "Team name is too long"
+
+msgid "stax.error.team_not_found"
+msgstr "Team not found"
+
+msgid "stax.error.thumbnail_not_found"
+msgstr "No thumbnail"
+
+msgid "stax.error.time_format"
+msgstr "Time must be HH:MM"
+
+msgid "stax.error.times_format"
+msgstr "Times must be HH:MM"
+
+msgid "stax.error.title_required"
+msgstr "Title is required"
+
+msgid "stax.error.title_too_long"
+msgstr "Title is too long"
+
+msgid "stax.error.too_many_at_once"
+msgstr "Too many at once (max 500)"
+
+msgid "stax.error.triage_needs_consequence"
+msgstr "Explain the downstream consequences of delay before marking this urgent under the Triage Matrix."
+
+msgid "stax.error.user_exists"
+msgstr "Someone with that email is already in Stax"
+
+msgid "stax.error.user_not_found"
+msgstr "User not found"
+
+msgid "stax.error.value_not_negative"
+msgstr "Value must be zero or more"
+
+msgid "stax.error.value_out_of_range"
+msgstr "Value is out of range"
+
+msgid "stax.error.value_range"
+msgstr "Value must be between $0 and $1,000,000"
+
+msgid "stax.error.video_too_large"
+msgstr "Video is too large (max 100MB)"
+
+msgid "stax.error.weekdays_invalid"
+msgstr "Days of the week must be 0 (Sunday) to 6 (Saturday)"
+
+msgid "stax.error.workday_cancelled"
+msgstr "This work day was cancelled"
+
+msgid "stax.error.workday_counter_date_past"
+msgstr "Suggested date must be today or later"
+
+msgid "stax.error.workday_counter_date_required"
+msgstr "Pick a date to suggest"
+
+msgid "stax.error.workday_invite_max"
+msgstr "Invite at most {max} people"
+
+msgid "stax.error.workday_invite_one"
+msgstr "Invite at least one person"
+
+msgid "stax.error.workday_jobs_max"
+msgstr "Stack at most {max} jobs"
+
+msgid "stax.error.workday_message_too_long"
+msgstr "Message must be at most {max} characters"
+
+msgid "stax.error.workday_not_found"
+msgstr "Work day not found"
+
+msgid "stax.error.workday_not_invited"
+msgstr "You're not invited to this work day"
+
+msgid "stax.error.workday_people_unknown"
+msgstr "Some of those people aren't in the household"
+
+msgid "stax.hint.check_ai_key"
+msgstr "Check the Anthropic key in Settings"
+
+msgid "stax.hint.check_ai_model"
+msgstr "Check the model name in Settings"
