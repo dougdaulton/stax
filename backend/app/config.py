@@ -15,6 +15,18 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 DEV_SECRET = "dev-only-change-me"
 
 
+def asyncpg_url(url: str) -> str:
+    """``postgres://`` and ``postgresql://`` as ``postgresql+asyncpg://``.
+
+    The compose files and the old .env give the plain form; Stax and Sane talk to
+    Postgres through asyncpg.
+    """
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+asyncpg://" + url[len(prefix) :]
+    return url
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -92,11 +104,7 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def _async_driver(cls, v: str) -> str:
-        # Accept the Node-style URL the old .env used.
-        for prefix in ("postgres://", "postgresql://"):
-            if v.startswith(prefix):
-                return "postgresql+asyncpg://" + v[len(prefix) :]
-        return v
+        return asyncpg_url(v)
 
     @field_validator("demo_reset_at")
     @classmethod

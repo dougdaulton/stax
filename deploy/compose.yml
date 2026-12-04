@@ -72,7 +72,8 @@ services:
   migrate:
     <<: *backend-image
     # Sane's track (the sane schema), then Stax's (alembic.ini here, the stax schema).
-    command: ["python", "-m", "sane_core.cli", "db", "upgrade"]
+    # app.cli first refuses a database from before Sane, pointing at import-legacy.
+    command: ["python", "-m", "app.cli", "db", "upgrade"]
     environment: *backend-env
     restart: "no"
     depends_on:

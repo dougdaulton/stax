@@ -10,8 +10,9 @@ points at, already exists. Ids are UUIDv7 strings from the app.
 
 A database from before Stax ran on Sane keeps its tables in ``public`` (the
 old track's 0001 and 0002). This migration refuses to run on one, so a
-redeploy can't come up with empty tables beside the old ones: move the old
-rows across with the import script first.
+redeploy can't come up with empty tables beside the old ones: upgrade a new
+database and bring the old rows across with the import script
+(``python -m app.cli import-legacy``) instead.
 """
 
 from __future__ import annotations
@@ -31,7 +32,8 @@ OLD_TABLES = ("tasks", "lists", "teams")
 
 OLD_TABLES_MESSAGE = (
     "This database still holds Stax's tables from before Sane (public.tasks and the rest). "
-    "Move their rows into the stax schema with the import script before upgrading."
+    "Upgrade a new, empty database instead and bring the rows across with the import "
+    "script: python -m app.cli import-legacy (docs/Import_Legacy.md)."
 )
 
 
