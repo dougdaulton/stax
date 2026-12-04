@@ -5,7 +5,8 @@ workflow comes once the app needs it). These are the same steps that workflow
 will run later: pull, migrate, up, health check.
 
 Merging to `main` makes CI publish both images to GHCR, tagged with the merge
-commit's SHA. The server pulls them; it doesn't build.
+commit's SHA, after Sane's release gate (security checks and a Trivy scan of
+both images) passes. The server pulls them; it doesn't build.
 
 - **First time from this layout?** Do [the cutover](#first-deploy-from-this-layout-the-cutover)
   once. It moves production off the old Next.js-only stack onto the Python
