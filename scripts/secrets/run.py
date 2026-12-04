@@ -133,7 +133,10 @@ def main(argv: list[str]) -> int:
         print("secrets: no command to run", file=sys.stderr)
         return 2
     env, command = build(root, command, dict(os.environ))
-    os.execvpe(command[0], command, env)
+    # Running the caller's own command with the secrets added is this
+    # wrapper's whole job (scripts/with-secrets.sh): the command comes from
+    # the developer's command line, never from a request.
+    os.execvpe(command[0], command, env)  # nosemgrep: python.lang.security.audit.dangerous-os-exec-tainted-env-args
     return 0  # not reached
 
 

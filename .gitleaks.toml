@@ -1,0 +1,41 @@
+# gitleaks configuration for Stax. The Security job (sane-sec-continuous.yml,
+# from Sane's sec-continuous.yml) runs gitleaks from the repo root, which loads
+# this file; the default rules stay on. Modeled on Sane's own .gitleaks.toml.
+#
+# Pull requests and pushes scan only their own commits; the weekly run, a
+# manual run and the release gate on a manual publish scan the whole history.
+# The tests use made-up keys on purpose (throwaway CONNECTIONS_MASTER_KEY
+# values, the AES test key in test_ai_settings.py), so those are allowed here
+# by rule rather than by commit fingerprint, which changes whenever a branch
+# is rebased or squashed.
+#
+# Only test code and the exact made-up values are allowed. A real secret
+# anywhere else still fails the scan.
+
+title = "Stax"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Test code: made-up tokens, keys and passwords"
+paths = [
+  '''^backend/tests/''',
+  '''^frontend/test/''',
+  '''^frontend/e2e/''',
+  '''^scripts/secrets/test_''',
+  # The same tests before the repo moved to one root tree (51b7856).
+  '''^code/proto/backend/tests/''',
+  '''^code/proto/frontend/test/''',
+  '''^code/proto/frontend/e2e/''',
+]
+
+[[allowlists]]
+description = "The exact made-up values the tests and smoke tests use, wherever they move"
+regexTarget = "line"
+regexes = [
+  '''e2e-only-secret-key-0+''',
+  '''ZTJlLW9ubHktY29ubmVjdGlvbnMta2V5LTAwMDAwMDA=''',
+  '''dGVzdC1vbmx5LWNvbm5lY3Rpb25zLWtleS0wMDAwMDA=''',
+  '''00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff''',
+]
