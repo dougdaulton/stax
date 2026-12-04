@@ -1,0 +1,23 @@
+# Bridge for the current server, which still runs Traefik (it owns 80/443 and
+# ACME). The standard moves the fleet to one shared Caddy; once this server has
+# it, stop adding this file and delete it.
+#   ... docker compose -f compose.yml -f compose.prod.yml -f compose.traefik.yml up -d
+# Same router name ("stax") as the old stack, so the switch is seamless.
+
+services:
+  frontend:
+    networks: !override
+      - default
+      - traefik
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik
+      traefik.http.routers.stax.entrypoints: websecure
+      traefik.http.routers.stax.rule: Host(`${SITE_ADDRESS:-stax.team}`)
+      traefik.http.routers.stax.tls.certresolver: myresolver
+      traefik.http.services.stax.loadbalancer.server.port: "3000"
+
+networks:
+  traefik:
+    external: true
+    name: traefik

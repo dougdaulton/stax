@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Local dev in one command: Postgres in Docker, the API and the screens natively
+# with reload. Open http://localhost:3000.
+#
+# With a .env (copied from .env.example), secrets come from wherever its
+# SECRETS_PROVIDER switch points: the file itself, or 1Password. Without a .env,
+# the app starts in demo mode: fictional data, demo logins, no secrets needed.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+db_port="${STAX_DEV_DB_PORT:-5432}"
+
+docker compose -f "$root/deploy/compose.dev.yml" up -d --wait
+
+export DATABASE_URL="postgresql://stax:stax@localhost:${db_port}/stax"
+export API_INTERNAL_URL="http://localhost:8000"
+
+run=()
+if [ -f "$root/.env" ]; then
+  run=("$root/scripts/with-secrets.sh")
+else
+  echo "dev.sh: no .env (copy .env.example), so starting in demo mode."
+  export DEMO=1
+fi
+
+trap 'kill 0' EXIT
+
+cd "$root/backend"
+uv sync
+"${run[@]}" uv run alembic upgrade head
+"${run[@]}" uv run uvicorn app.main:create_app --factory --reload --port 8000 &
+
+cd "$root/frontend"
+corepack enable >/dev/null 2>&1 || true
+pnpm install
+pnpm dev

@@ -1,0 +1,16 @@
+# Stax
+
+> Household work app: a private master list, jobs handed to family and hired
+> help with a dollar value, chores and allowance, and earnings.
+> Python (FastAPI) backend holds all the logic; Next.js 15 renders screens.
+> Domain: stax.team (demo: demo.stax.team)
+
+## Docs
+- [README](README.md): what it does, how it's built and checked, how to run it
+- [docs/SANE.md](docs/SANE.md): how the backend maps onto sane-core
+- [docs/DEMO.md](docs/DEMO.md): demo mode
+- [deploy/README.md](deploy/README.md): deploy runbook
+- [Charter](charter/): project constitution and definition (canon-derived)
+- [.specify/](.specify/): GitHub Spec Kit governance
+- [SPEC.md](SPEC.md): original product spec (pre-build)
+- [specs/](specs/): spec-kit feature specs

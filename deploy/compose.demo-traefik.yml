@@ -1,0 +1,30 @@
+# demo.stax.team on a server that still runs Traefik (it owns 80/443 and ACME).
+# Use this in place of compose.demo-edge.yml until the server moves to the
+# shared Caddy, then delete it. From this folder:
+#   docker compose -f compose.yml -f compose.demo.yml -f compose.demo-traefik.yml up -d
+# Its router is "stax-demo", as before, distinct from production's "stax".
+
+services:
+  migrate:
+    environment:
+      AUTH_URL: https://${DEMO_SITE_ADDRESS:-demo.stax.team}
+  backend:
+    environment:
+      AUTH_URL: https://${DEMO_SITE_ADDRESS:-demo.stax.team}
+  frontend:
+    ports: !reset []
+    networks:
+      - default
+      - traefik
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik
+      traefik.http.routers.stax-demo.entrypoints: websecure
+      traefik.http.routers.stax-demo.rule: Host(`${DEMO_SITE_ADDRESS:-demo.stax.team}`)
+      traefik.http.routers.stax-demo.tls.certresolver: myresolver
+      traefik.http.services.stax-demo.loadbalancer.server.port: "3000"
+
+networks:
+  traefik:
+    external: true
+    name: traefik

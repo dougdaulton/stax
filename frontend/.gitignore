@@ -1,0 +1,19 @@
+# Screens app ignores. Repo-wide ones (.env, node_modules, caches) are in the
+# root .gitignore.
+
+# next
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# serwist (generated service worker)
+public/sw.js
+public/swe-worker*.js
+
+# playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
+e2e.db

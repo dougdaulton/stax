@@ -1,0 +1,26 @@
+# Repo-wide. Per-app ignores live next to the code (frontend/.gitignore).
+.DS_Store
+*.pem
+npm-debug.log*
+
+# Env files: only the template .env.example (empty placeholders) is committed.
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.db
+
+# Node
+node_modules/
+
+# Database dumps from the backup service
+deploy/backups/
+
+# Uploaded media in development
+backend/uploads/
+*.tsbuildinfo
