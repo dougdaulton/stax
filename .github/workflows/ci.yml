@@ -68,13 +68,17 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      # SQLite and Postgres; includes alembic upgrade + check on both.
+      # On Postgres (Sane has no SQLite); includes the migrations + alembic check.
       - run: uv run pytest
-      - name: alembic upgrade head + check on an empty Postgres
+      # The deploy step on an empty Postgres: Sane's track, then Stax's.
+      - name: sane_core.cli db upgrade + alembic check on an empty Postgres
         env:
           DATABASE_URL: postgresql+asyncpg://stax:stax@localhost:5432/stax
+          ENV: test
+          SECRET_KEY: ci-only-not-a-secret-0000000000000000000000
+          CONNECTIONS_MASTER_KEY: Y2ktb25seS1jb25uZWN0aW9ucy1rZXktMDAwMDAwMDA=
         run: |
-          uv run alembic upgrade head
+          uv run python -m sane_core.cli db upgrade
           uv run alembic check
 
   frontend:

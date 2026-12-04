@@ -14,7 +14,7 @@ from app.adapters.standalone.weather import OpenMeteoWeather, clear_cache
 from app.api.v1.workdays import weather_source
 from app.domain.workdays import DayWeather, c_to_f, summarize_weather
 
-from .conftest import tx
+from .conftest import PERSONA, TENANT, tx
 from .test_projects import add_task
 
 pytestmark = pytest.mark.anyio
@@ -217,7 +217,7 @@ async def test_lifecycle_and_notifications(app, household, crew):
 async def test_owner_view_window_and_invitee_view(app, household, crew):
     owner, theo, ben, _ = crew
     async with tx(app) as s:
-        scope = {"tenant_id": "local", "persona_id": "default"}
+        scope = {"tenant_id": TENANT, "persona_id": PERSONA}
 
         def day(name, d, status="active"):
             return ProjectRow(

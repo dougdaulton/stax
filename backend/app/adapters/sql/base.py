@@ -1,79 +1,56 @@
-# SPDX-License-Identifier: Apache-2.0
-"""Declarative base, column mixins and the one scoped-read function.
+"""Declarative base for Stax's own tables, on sane-core's conventions.
 
-Copied from Sane (tortu-ai/sane, core/backend/sane_core/database.py and
-tenancy/models.py + tenancy/filter.py), Apache-2.0, so this app can follow
-Sane's conventions without depending on it. See NOTICE. At migration these are
-replaced by imports from sane_core.
+Stax's tables live in the ``stax`` Postgres schema, beside Sane's own ``sane``
+schema, and are migrated by Stax's own Alembic track (``alembic/``). Ids are
+UUIDv7 strings, timestamps are timezone-aware, and a household-owned table
+points at ``sane.tenants`` with a real foreign key (``TenantScopedMixin``): the
+household is one Sane group. Every read of a household-owned table goes
+through :func:`scoped`. See Sane's docs/DATA_MODEL.md.
 """
 
 from __future__ import annotations
 
-import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import DateTime, Index, MetaData, Select, String
-from sqlalchemy.orm import DeclarativeBase, Mapped, declared_attr, mapped_column
+from sane_core.database import JSONDocument, TimestampMixin, UUIDMixin, new_uuid
+from sane_core.migrations import schema_metadata
+from sane_core.tenancy.filter import scope_to_tenant
+from sane_core.tenancy.models import TenantScopedMixin
+from sqlalchemy import Select
+from sqlalchemy.orm import DeclarativeBase
 
-NAMING_CONVENTION = {
-    "ix": "ix_%(column_0_label)s",
-    "uq": "uq_%(table_name)s_%(column_0_name)s",
-    "ck": "ck_%(table_name)s_%(constraint_name)s",
-    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
-    "pk": "pk_%(table_name)s",
-}
+__all__ = [
+    "SCHEMA",
+    "Base",
+    "JSONDocument",
+    "TenantScopedMixin",
+    "TimestampMixin",
+    "UUIDMixin",
+    "new_uuid",
+    "scoped",
+    "utcnow",
+]
+
+# Stax's Postgres schema and the name of its Alembic track.
+SCHEMA = "stax"
 
 
 class Base(DeclarativeBase):
-    metadata = MetaData(naming_convention=NAMING_CONVENTION)
-
-
-def new_uuid() -> str:
-    return str(uuid.uuid4())
+    metadata = schema_metadata(SCHEMA)
 
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-class UUIDMixin:
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
-
-
-class TimestampMixin:
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utcnow
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow
-    )
-
-
-class TenantScopedMixin:
-    """``tenant_id`` + ``persona_id`` text slugs with one composite index (Sane's shape)."""
-
-    tenant_id: Mapped[str] = mapped_column(String(100), nullable=False)
-    persona_id: Mapped[str] = mapped_column(String(100), nullable=False)
-
-    @declared_attr.directive
-    def __table_args__(cls) -> tuple:
-        return (
-            Index(
-                f"ix_{cls.__tablename__}_tenant_id_persona_id",  # type: ignore[attr-defined]
-                "tenant_id",
-                "persona_id",
-            ),
-        )
-
-
 def scoped(stmt: Select[Any], model: type, scope: Any) -> Select[Any]:
-    """The ONE scoped-read function (Sane's ``scope_to_tenant``).
+    """The ONE scoped-read function: Sane's ``scope_to_tenant``.
 
-    Every read of a tenant-scoped table goes through here. Rows from another
-    tenant or persona are absent, never a 403.
+    Every read of a household table goes through here. Rows from another group
+    or persona are absent, never a 403. Stax's soft-deleted rows (tasks and
+    payments with ``deleted_at``) stay visible here, as they always have: each
+    query leaves them out where it should (``deleted_at IS NULL``), so Sane's
+    own soft-delete filter isn't added on top.
     """
-    return stmt.where(
-        model.tenant_id == scope.tenant_id,  # type: ignore[attr-defined]
-        model.persona_id == scope.persona_id,  # type: ignore[attr-defined]
-    )
+    return scope_to_tenant(stmt, model, scope, include_deleted=True)
