@@ -38,9 +38,10 @@ When tortu-ai/sane goes public, delete the deploy key on sane, the
 
 ### Sane's release gate
 
-`publish.yml` pushes images only after Sane's release gate passes. The gate's
-workflows are copies (`.github/workflows/sane-sec-release.yml` and the
-`sane-sec-continuous.yml` it calls), because GitHub lets a repo call a
+`publish.yml` pushes images only after Sane's release gate passes, and every
+pull request runs Sane's shared CI gates (`ci.yml`: Security, Licences,
+Tenant isolation, Accessibility). The workflows are copies (`.github/workflows/sane-sec-release.yml`, `sane-sec-continuous.yml`,
+`sane-ci-licenses.yml` and `sane-tenant-isolation.yml`), because GitHub lets a repo call a
 reusable workflow in a private repo only when both have the same owner. Each
 copy's header names the Sane tag it came from (`core/v1.1.0a3`) and marks
 every change with "Stax:"; once tortu-ai/sane is public, each becomes a
@@ -72,7 +73,10 @@ the API image; npm in the screens image), as Sane's own images do.
   function, `adapters/sql/base.py::scoped()` (Sane's `scope_to_tenant`). Rows
   outside the scope are absent (404), never 403. Standalone runs use `local` /
   `default`; `api/deps.py::tenant_scope` is the only place that decides, and
-  under Sane it becomes `get_tenant_scope`.
+  under Sane it becomes `get_tenant_scope`. `backend/tests/test_isolation.py`
+  (the "Tenant isolation" CI gate) checks that every table is scoped or named
+  as reached only through a scoped parent, and that another tenant's or
+  persona's rows stay absent through the API and the SQL repository.
 - **Join tables and users are not tenant-scoped**, as Sane's `users` isn't:
   they're only reached through a scoped parent. Stax's own rules (the admin's
   list is private, crew see their own jobs and their team's) sit on top of the

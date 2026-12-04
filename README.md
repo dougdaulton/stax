@@ -81,8 +81,19 @@ Every pull request runs [CI](.github/workflows/ci.yml):
   empty Postgres, so a model change without a migration fails.
 - **Screens:** type-check, ESLint, unit tests (Vitest), a production build, and
   browser smoke tests (Playwright) against demo mode.
-- **Images:** both Docker images build. A weekly job runs `pip-audit` and
-  `pnpm audit`.
+- **Images:** both Docker images build.
+- **Sane's shared gates** (copies of tortu-ai/sane's reusable workflows,
+  `.github/workflows/sane-*.yml`):
+  - **Security:** gitleaks over the pull request's commits (`.gitleaks.toml`),
+    Semgrep with the community rules plus Sane's XSS rules (`.semgrep/`),
+    `pip-audit` and `pnpm audit` (high or critical). Also weekly, when
+    gitleaks scans the whole history.
+  - **Licences:** no GPL or AGPL dependency, Python or Node.
+  - **Tenant isolation:** the tests marked `isolation` (`pytest -m isolation`):
+    one household's tasks, lists, tags and projects never reach another
+    household, through the API or the SQL repository.
+  - **Accessibility:** axe-core at WCAG 2.1 AA on the login, sign-in link,
+    admin and crew screens, light and dark, in demo mode (`pnpm test:a11y`).
 
 The tests cover the parts that are easy to get wrong in a money app: who can see
 and change which jobs, the assignment and payment states, recurrence that

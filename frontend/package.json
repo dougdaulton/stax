@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:a11y": "playwright test -c playwright.a11y.config.ts"
   },
   "dependencies": {
     "@serwist/next": "^9.5.11",
@@ -21,6 +22,7 @@
     "serwist": "^9.5.11"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4.1.8",

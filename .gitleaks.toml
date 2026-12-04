@@ -4,10 +4,11 @@
 #
 # Pull requests and pushes scan only their own commits; the weekly run, a
 # manual run and the release gate on a manual publish scan the whole history.
-# The tests use made-up keys on purpose (throwaway CONNECTIONS_MASTER_KEY
-# values, the AES test key in test_ai_settings.py), so those are allowed here
-# by rule rather than by commit fingerprint, which changes whenever a branch
-# is rebased or squashed.
+# The tests and CI use made-up keys on purpose (throwaway
+# CONNECTIONS_MASTER_KEY values, the AES test key in test_ai_settings.py, the
+# isolation job's SECRET_KEY), so those are allowed here by rule rather than
+# by commit fingerprint, which changes whenever a branch is rebased or
+# squashed.
 #
 # Only test code and the exact made-up values are allowed. A real secret
 # anywhere else still fails the scan.
@@ -38,4 +39,9 @@ regexes = [
   '''ZTJlLW9ubHktY29ubmVjdGlvbnMta2V5LTAwMDAwMDA=''',
   '''dGVzdC1vbmx5LWNvbm5lY3Rpb25zLWtleS0wMDAwMDA=''',
   '''00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff''',
+  # Throwaway CI values: the tenant isolation job's SECRET_KEY
+  # (sane-tenant-isolation.yml), and the CONNECTIONS_MASTER_KEY a CI job
+  # sets for sane-core (the same value Bugout's CI uses).
+  '''ci-secret-key-placeholder-not-used-in-production-0+''',
+  '''Y2ktb25seS1jb25uZWN0aW9ucy1rZXktMDAwMDAwMDA=''',
 ]

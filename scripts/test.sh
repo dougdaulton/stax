@@ -3,7 +3,7 @@
 # when TEST_POSTGRES_URL is set or --postgres starts the dev database), which
 # includes the alembic upgrade + check tests. Screens: build, types, lint, unit
 # tests. Plus the secrets switch's own tests.
-# Add --e2e to run the browser smoke tests against demo mode.
+# Add --e2e to run the browser smoke tests and the accessibility gate against demo mode.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -41,4 +41,6 @@ pnpm test
 if [ "$e2e" = 1 ]; then
   echo "== browser smoke tests"
   pnpm test:e2e
+  echo "== accessibility (axe, WCAG 2.1 AA)"
+  pnpm test:a11y
 fi
