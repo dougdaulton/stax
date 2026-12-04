@@ -1,0 +1,149 @@
+{
+  "stax": {
+    "app": {
+      "name": "Stax",
+      "description": "Household work, assigned, tracked, and paid."
+    },
+    "common": {
+      "or": "or",
+      "signOut": "Sign out",
+      "continueWithGoogle": "Continue with Google",
+      "emailMeALink": "Email me a sign-in link",
+      "emailPlaceholder": "you@example.com",
+      "checkEmail": "Check your email",
+      "none": "—"
+    },
+    "language": {
+      "label": "Language",
+      "browserDefault": "Same as my browser",
+      "machineTranslated": "This language was translated by a machine and is still being checked.",
+      "machineShort": "Machine translation"
+    },
+    "role": {
+      "admin": "Admin",
+      "captain": "Captain",
+      "member": "Member"
+    },
+    "nav": {
+      "tasks": "Tasks",
+      "projects": "Projects",
+      "workdays": "Work Days",
+      "calendar": "Calendar",
+      "pool": "Pool",
+      "team": "Team",
+      "roadmap": "Roadmap",
+      "patterns": "Patterns",
+      "matrix": "Matrix",
+      "settings": "Settings",
+      "jobs": "Jobs",
+      "earnings": "Earnings",
+      "chores": "Chores",
+      "assistant": "Assistant",
+      "more": "More"
+    },
+    "viewMode": {
+      "label": "View mode",
+      "auto": "Auto",
+      "phone": "Phone",
+      "tablet": "iPad",
+      "desktop": "Desktop"
+    },
+    "login": {
+      "tagline": "Household work, assigned, tracked, and paid.",
+      "demo": {
+        "badge": "Demo",
+        "title": "Explore the demo",
+        "intro": "Everything here is fictional. Sign in as the admin, or jump straight in as any crew member.",
+        "username": "Demo username",
+        "password": "Demo password",
+        "enterAsAdmin": "Enter as admin (demo / demo)",
+        "orEnterAs": "or enter as",
+        "unnamed": "Unnamed"
+      },
+      "checkEmailBody": "We sent you a sign-in link. It expires in 15 minutes — open it on this device to finish signing in.",
+      "differentEmail": "Use a different email",
+      "title": "Sign in",
+      "emailLabel": "Email address",
+      "noMethod": "No sign-in method is configured yet. The administrator needs to set up Google OAuth or email sign-in.",
+      "inviteOnly": "Stax is invite-only. Need access? Ask the owner for an invite.",
+      "error": {
+        "AccessDenied": "You need an invite to join Stax. Ask the owner to send you one.",
+        "Verification": "That sign-in link is invalid or has expired. Request a new one below.",
+        "OAuthCallback": "Google sign-in didn't finish. Please try again.",
+        "RateLimited": "Too many sign-in emails from here. Wait a few minutes and try again.",
+        "InvalidEmail": "Please enter a valid email address.",
+        "DemoAuth": "Use demo / demo to enter as the admin.",
+        "DemoNotReady": "The demo is still loading its data — refresh in a moment.",
+        "other": "Something went wrong signing you in. Please try again."
+      }
+    },
+    "verify": {
+      "title": "Finish signing in",
+      "body": "Press the button to sign in. The link works once.",
+      "button": "Sign in to Stax"
+    },
+    "invite": {
+      "invalid": {
+        "title": "This invite isn't valid anymore",
+        "body": "It may have expired or already been used. Ask the person who invited you to send a fresh link.",
+        "home": "Go to Stax"
+      },
+      "checkEmailBody": "We sent you a sign-in link. Open it within 15 minutes to accept your invite.",
+      "title": "You're invited",
+      "titleNamed": "You're invited, {name}",
+      "body": "{inviter} invited you to <strong>Stax</strong> — the place where your jobs get assigned, tracked, and paid. Sign in to accept.",
+      "theOwner": "The owner",
+      "emailLabel": "Your email",
+      "error": {
+        "InvalidEmail": "Please enter a valid email address.",
+        "RateLimited": "Too many sign-in emails from here. Wait a few minutes and try again.",
+        "other": "Something went wrong. Please try again."
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "note": "Profile editing, payment handles, and notification preferences land in Phase 3–4. Use the view switcher in the nav to change layouts.",
+      "languageTitle": "Language",
+      "languageNote": "Kept in this browser only.",
+      "notifications": "Notifications",
+      "ai": {
+        "title": "AI assistant",
+        "on": "On",
+        "off": "Off",
+        "envManaged": "<on>On</on> — key managed in the environment. Model: <code>{model}</code>.",
+        "savedInApp": "<on>On</on> — key saved here (encrypted). Model: <code>{model}</code>.",
+        "offStatus": "<off>Off</off> — add your Anthropic API key to turn the assistant on for admins and captains.",
+        "envNote": "An <code>ANTHROPIC_API_KEY</code> is set in the environment, which takes precedence. Remove it from the environment to manage the key here instead.",
+        "needsEncryption": "Set <code>ENCRYPTION_KEY</code> in the environment first (e.g. <code>openssl rand -hex 32</code>) so your key can be stored encrypted. Then reload this page.",
+        "keyLabel": "Anthropic API key",
+        "keyReplacePlaceholder": "Enter a new key to replace it",
+        "modelLabel": "Model <muted>(optional)</muted>",
+        "saved": "Saved — the assistant is on.",
+        "saving": "Saving…",
+        "replaceKey": "Replace key",
+        "saveKey": "Save key",
+        "removeKey": "Remove key",
+        "removeConfirm": "Remove the saved Anthropic key? The assistant will turn off.",
+        "storedNote": "Stored encrypted in your database. Get a key at console.anthropic.com."
+      }
+    },
+    "push": {
+      "checking": "Checking notifications…",
+      "iosInstall": "Install Stax to your Home Screen first to enable notifications: tap <b>Share</b> → <b>Add to Home Screen</b>.",
+      "unsupported": "Notifications need the installed app / production build.",
+      "noKey": "Push notifications are not configured on the server.",
+      "denied": "Notifications are blocked. Allow them for Stax in your browser or device settings, then try again.",
+      "on": "Notifications on",
+      "turningOff": "Turning off…",
+      "turnOff": "Turn off",
+      "pitch": "Get notified about new tasks and payments.",
+      "enabling": "Enabling…",
+      "enable": "Enable notifications",
+      "enableFailed": "Could not enable notifications. Please try again.",
+      "disableFailed": "Could not turn off notifications. Please try again."
+    }
+  }
+}

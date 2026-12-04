@@ -67,7 +67,7 @@ OptionalUser = Annotated[Principal | None, Depends(optional_user)]
 
 async def current_user(user: OptionalUser) -> Principal:
     if user is None:
-        raise NotAuthenticated("Sign in first")
+        raise NotAuthenticated("Sign in first", key="stax.error.sign_in_first")
     return user
 
 
@@ -76,7 +76,7 @@ CurrentUser = Annotated[Principal, Depends(current_user)]
 
 async def admin_user(user: CurrentUser) -> Principal:
     if not user.is_admin:
-        raise AdminRequired("Only an admin can do that")
+        raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
     return user
 
 
@@ -85,7 +85,9 @@ AdminUser = Annotated[Principal, Depends(admin_user)]
 
 async def assistant_user(user: CurrentUser) -> Principal:
     if not user.can_use_assistant:
-        raise Forbidden("The assistant is for admins and captains")
+        raise Forbidden(
+            "The assistant is for admins and captains", key="stax.error.assistant_roles"
+        )
     return user
 
 
