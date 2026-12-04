@@ -63,7 +63,7 @@ async def upload(
     Only admins add instruction media.
     """
     if file is None:
-        raise ValidationFailed("Missing file")
+        raise ValidationFailed("Missing file", key="stax.error.file_missing")
     try:
         saved = await media.upload(
             scope,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -36,6 +37,7 @@ type PushState =
   | "no-key"; // server has no VAPID keys configured
 
 export function PushManager() {
+  const t = useTranslations("stax.push");
   const [state, setState] = useState<PushState>("loading");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -121,11 +123,11 @@ export function PushManager() {
 
       setState("subscribed");
     } catch {
-      setError("Could not enable notifications. Please try again.");
+      setError(t("enableFailed"));
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [t]);
 
   const disable = useCallback(async () => {
     setBusy(true);
@@ -144,22 +146,22 @@ export function PushManager() {
       }
       setState("unsubscribed");
     } catch {
-      setError("Could not turn off notifications. Please try again.");
+      setError(t("disableFailed"));
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [t]);
 
   if (state === "loading") {
-    return <p className="text-sm text-gray-500">Checking notifications…</p>;
+    return <p className="text-sm text-gray-500">{t("checking")}</p>;
   }
 
   if (state === "ios-install") {
     return (
       <p className="text-sm text-gray-500">
-        Install Stax to your Home Screen first to enable notifications: tap{" "}
-        <span className="font-medium">Share</span> →{" "}
-        <span className="font-medium">Add to Home Screen</span>.
+        {t.rich("iosInstall", {
+          b: (chunks) => <span className="font-medium">{chunks}</span>,
+        })}
       </p>
     );
   }
@@ -167,7 +169,7 @@ export function PushManager() {
   if (state === "unsupported") {
     return (
       <p className="text-sm text-gray-500">
-        Notifications need the installed app / production build.
+        {t("unsupported")}
       </p>
     );
   }
@@ -175,7 +177,7 @@ export function PushManager() {
   if (state === "no-key") {
     return (
       <p className="text-sm text-gray-500">
-        Push notifications are not configured on the server.
+        {t("noKey")}
       </p>
     );
   }
@@ -183,8 +185,7 @@ export function PushManager() {
   if (state === "denied") {
     return (
       <p className="text-sm text-gray-500">
-        Notifications are blocked. Allow them for Stax in your browser or
-        device settings, then try again.
+        {t("denied")}
       </p>
     );
   }
@@ -195,7 +196,7 @@ export function PushManager() {
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-2 text-sm font-medium text-gray-900">
             <span className="h-2 w-2 rounded-full bg-green-500" />
-            Notifications on
+            {t("on")}
           </span>
           <button
             type="button"
@@ -203,13 +204,13 @@ export function PushManager() {
             disabled={busy}
             className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
           >
-            {busy ? "Turning off…" : "Turn off"}
+            {busy ? t("turningOff") : t("turnOff")}
           </button>
         </div>
       ) : (
         <div className="flex items-center justify-between">
           <span className="text-sm text-gray-500">
-            Get notified about new tasks and payments.
+            {t("pitch")}
           </span>
           <button
             type="button"
@@ -217,7 +218,7 @@ export function PushManager() {
             disabled={busy}
             className="rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
           >
-            {busy ? "Enabling…" : "Enable notifications"}
+            {busy ? t("enabling") : t("enable")}
           </button>
         </div>
       )}
