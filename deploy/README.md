@@ -161,19 +161,20 @@ docker volume create stax_pgdata
 docker run --rm -v <old volume from step 1>:/from:ro -v stax_pgdata:/to alpine \
   sh -c 'cp -a /from/. /to/'
 prod up -d
-prod logs migrate                            # "Running upgrade  -> 0001, stax schema"
+prod logs migrate                            # Sane's track, then Stax's 0001
 prod ps                                      # db, backend, frontend, backup up; backend healthy
 ```
 
 (If the old compose files are already gone after `git pull`, stop the
 containers by name, as in the comment.)
 
-`up -d` runs the one-shot `migrate` service before the backend starts. On the
-old database it converts the tables in place: Postgres enums become text with
-CHECK constraints, timestamps become UTC-aware, every household row gets the
-Sane tenant columns, and two new tables hold sign-in sessions and links. Data
-isn't dropped; the old Auth.js tables stay, unused. Leave the old containers
-stopped, not removed, until you're happy (see Rollback).
+`up -d` runs the one-shot `migrate` service before the backend starts
+(`python -m sane_core.cli db upgrade`: Sane's tables in the `sane` schema, then
+Stax's in the `stax` schema). The old app's tables sit in `public`, and Stax's
+0001 refuses to run while they're there, so the switch waits for the import
+script that moves their rows across (not written yet); until then, don't run
+this step on the production volume. Leave the old containers stopped, not
+removed, until you're happy (see Rollback).
 
 ### 8. Switch the demo over
 

@@ -28,7 +28,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        `cd ../backend && ${backendEnv} uv run alembic upgrade head && ` +
+        `cd ../backend && ${backendEnv} uv run python -m sane_core.cli db upgrade && ` +
         `${backendEnv} uv run uvicorn app.main:create_app --factory --port 8000`,
       url: "http://localhost:8000/api/v1/health",
       reuseExistingServer: !process.env.CI,
