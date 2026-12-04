@@ -134,7 +134,9 @@ class AccessService:
         """Resolve (or create) the person for a verified email, or raise AccessDenied."""
         e = normalize_email(email)
         if not await self.may_sign_in(e, now, invite_token):
-            raise AccessDenied("You need an invite to join Stax")
+            raise AccessDenied(
+                "You need an invite to join Stax", key="stax.error.access_invite_required"
+            )
         existing = await self.repo.find_by_email(e)
         if existing is None:
             user_id = await self.repo.create(

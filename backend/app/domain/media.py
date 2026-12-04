@@ -74,18 +74,18 @@ def classify(content_type: str | None, size: int) -> tuple[MediaKind, str]:
     mime = (content_type or "").lower()
     if mime in IMAGE_MIME_TO_EXT:
         if size > MAX_IMAGE_BYTES:
-            raise TooLarge("Image is too large (max 15MB)")
+            raise TooLarge("Image is too large (max 15MB)", key="stax.error.image_too_large_max")
         kind: MediaKind = "photo"
         ext = IMAGE_MIME_TO_EXT[mime]
     elif mime in VIDEO_MIME_TO_EXT:
         if size > MAX_VIDEO_BYTES:
-            raise TooLarge("Video is too large (max 100MB)")
+            raise TooLarge("Video is too large (max 100MB)", key="stax.error.video_too_large")
         kind = "video"
         ext = VIDEO_MIME_TO_EXT[mime]
     else:
-        raise UnsupportedMedia(UNSUPPORTED)
+        raise UnsupportedMedia(UNSUPPORTED, key="stax.error.media_unsupported")
     if size == 0:
-        raise ValidationFailed("File is empty")
+        raise ValidationFailed("File is empty", key="stax.error.file_empty")
     return kind, ext
 
 
@@ -205,14 +205,19 @@ class MediaService:
         caption: str | None = None,
     ) -> SavedMedia:
         if not task_id:
-            raise ValidationFailed("Missing taskId")
+            raise ValidationFailed("Missing taskId", key="stax.error.media_task_id_missing")
         if role not in MEDIA_ROLES:
-            raise ValidationFailed('role must be "instruction" or "proof"')
+            raise ValidationFailed(
+                'role must be "instruction" or "proof"', key="stax.error.media_role_invalid"
+            )
         caption = (caption or "")[:MAX_CAPTION].strip() or None
         if not await can_access_task(self.repo, scope, user, task_id):
-            raise NotFound("Task not found")
+            raise NotFound("Task not found", key="stax.error.task_not_found")
         if role == "instruction" and not user.is_admin:
-            raise AdminRequired("Only an admin can add instruction media")
+            raise AdminRequired(
+                "Only an admin can add instruction media",
+                key="stax.error.admin_only_instruction_media",
+            )
         kind, ext = classify(content_type, size)
 
         media_id = str(uuid.uuid4())
@@ -260,7 +265,7 @@ class MediaService:
 
     async def for_task(self, scope: Scope, user: Principal, task_id: str) -> list[MediaRecord]:
         if not await can_access_task(self.repo, scope, user, task_id):
-            raise NotFound("Task not found")
+            raise NotFound("Task not found", key="stax.error.task_not_found")
         return await self.repo.media_for_task(scope, task_id)
 
     async def open(
@@ -268,24 +273,27 @@ class MediaService:
     ) -> ServedFile:
         row = await self.repo.get_media(scope, media_id)
         if row is None or not await can_access_task(self.repo, scope, user, row.task_id):
-            raise NotFound("Not found")
+            raise NotFound("Not found", key="stax.error.not_found")
         if thumb:
             path = await self.files.thumbnail(row.task_id, row.id) if row.has_thumbnail else None
             if path is None:
-                raise NotFound("No thumbnail")
+                raise NotFound("No thumbnail", key="stax.error.thumbnail_not_found")
             return ServedFile(path, "image/jpeg")
         found = await self.files.find_original(row.task_id, row.id)
         if found is None:
-            raise NotFound("Not found")
+            raise NotFound("Not found", key="stax.error.not_found")
         path, ext = found
         return ServedFile(path, EXT_TO_MIME.get(ext, "application/octet-stream"))
 
     async def delete(self, scope: Scope, user: Principal, media_id: str) -> None:
         row = await self.repo.get_media(scope, media_id)
         if row is None:
-            raise NotFound("Media not found")
+            raise NotFound("Media not found", key="stax.error.media_not_found")
         if row.uploader_id != user.id and not user.is_admin:
-            raise Forbidden("Only the uploader or an admin can delete this")
+            raise Forbidden(
+                "Only the uploader or an admin can delete this",
+                key="stax.error.media_delete_forbidden",
+            )
         await self.repo.delete_media(scope, media_id)
         await self.files.remove(row.task_id, row.id)
         await self.audit.record(scope, "media.deleted", "media", media_id)
