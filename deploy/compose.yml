@@ -1,0 +1,107 @@
+# Stax: the whole app. Each environment adds one file on top of this one:
+#   demo (local, no secrets):  docker compose -f compose.yml -f compose.demo.yml up --build
+#   prod (droplet):            ../scripts/with-secrets.sh docker compose -f compose.yml -f compose.prod.yml up -d
+# Native dev uses compose.dev.yml (Postgres only); see ../scripts/dev.sh.
+#
+# Secrets are never written here. Compose passes the variables listed without
+# values (AUTH_SECRET, ...) through from its own environment, which
+# ../scripts/with-secrets.sh fills from wherever ../.env points (see
+# ../.env.example): the file itself, or 1Password via op run.
+#
+# Settings that aren't secret (SITE_ADDRESS, PGDATA_VOLUME, UPLOADS_PATH,
+# POSTGRES_USER, POSTGRES_DB, STAX_TIMEZONE, STAX_LAT, STAX_LON, EMAIL_FROM,
+# VAPID_SUBJECT, ANTHROPIC_MODEL) can go in a git-ignored .env next to this
+# file, which compose reads on its own.
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql://${POSTGRES_USER:-stax}:${POSTGRES_PASSWORD:-stax}@db:5432/${POSTGRES_DB:-stax}
+  AUTH_URL: ${AUTH_URL:-http://localhost:3000}
+  AUTH_SECRET:
+  OWNER_EMAIL:
+  AUTH_GOOGLE_ID:
+  AUTH_GOOGLE_SECRET:
+  RESEND_API_KEY:
+  EMAIL_FROM: ${EMAIL_FROM:-Stax <noreply@stax.team>}
+  ANTHROPIC_API_KEY:
+  ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+  ENCRYPTION_KEY:
+  VAPID_PUBLIC_KEY:
+  VAPID_PRIVATE_KEY:
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+  BLUEBUBBLES_URL:
+  BLUEBUBBLES_PASSWORD:
+  BLUEBUBBLES_GROUP_GUID:
+  STAX_LAT: ${STAX_LAT:-}
+  STAX_LON: ${STAX_LON:-}
+  STAX_TIMEZONE: ${STAX_TIMEZONE:-UTC}
+  UPLOADS_DIR: /app/uploads
+  DEMO: ${DEMO:-0}
+
+x-backend-image: &backend-image
+  image: ${BACKEND_IMAGE:-stax-backend:local}
+  build:
+    context: ../backend
+    dockerfile: ../deploy/Dockerfile.backend
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-stax}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stax}
+      POSTGRES_DB: ${POSTGRES_DB:-stax}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stax} -d ${POSTGRES_DB:-stax}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # One-shot: applies migrations, then exits. The backend waits for it.
+  migrate:
+    <<: *backend-image
+    command: ["alembic", "upgrade", "head"]
+    environment: *backend-env
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    <<: *backend-image
+    restart: unless-stopped
+    environment: *backend-env
+    volumes:
+      # Task photos and videos. A host folder, so production keeps the old app's.
+      - ${UPLOADS_PATH:-./uploads}:/app/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-stax-frontend:local}
+    build:
+      context: ../frontend
+      dockerfile: ../deploy/Dockerfile.frontend
+      args:
+        API_INTERNAL_URL: http://backend:8000
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    expose:
+      - "3000"
+
+volumes:
+  pgdata:

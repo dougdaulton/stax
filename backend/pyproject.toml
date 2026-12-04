@@ -1,0 +1,59 @@
+[project]
+name = "stax"
+version = "0.3.0"
+description = "Stax backend: household task, crew and allowance API (Python core, FastAPI adapter)."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy[asyncio]>=2.0.30",
+    "alembic>=1.13",
+    "asyncpg>=0.29",
+    "aiosqlite>=0.20",
+    "pydantic-settings>=2.4",
+    "httpx>=0.27",
+    "anthropic>=0.40",
+    "cryptography>=43",
+    "pillow>=10.4",
+    "pillow-heif>=0.18",
+    "pywebpush>=2.0",
+    "authlib>=1.3",
+    "itsdangerous>=2.2",
+    "python-multipart>=0.0.9",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "ruff>=0.6",
+]
+
+[tool.uv]
+# Same uv everywhere: local dev, CI and the Docker image.
+required-version = "==0.11.32"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning:authlib.*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.sane]
+# The hostnames this app serves (Sane App Dev Standard, section 1). The demo
+# deploy target serves demo.stax.team.
+production_hostname = "stax.team"
+demo_hostname = "demo.stax.team"
