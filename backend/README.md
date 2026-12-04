@@ -26,7 +26,7 @@ tests/         tests against a real migrated Postgres database
 
 ```bash
 uv sync
-uv run python -m sane_core.cli db upgrade   # Sane's tables, then Stax's; needs DATABASE_URL
+uv run python -m app.cli db upgrade        # Sane's tables, then Stax's; needs DATABASE_URL
                                             # (../scripts/dev.sh does all of this)
 uv run uvicorn app.main:create_app --factory --port 8000
 ```
