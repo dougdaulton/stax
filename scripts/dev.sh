@@ -32,7 +32,7 @@ trap 'kill 0' EXIT
 
 cd "$root/backend"
 uv sync
-"${run[@]}" uv run alembic upgrade head
+"${run[@]}" uv run python -m sane_core.cli db upgrade   # Sane's tables, then Stax's
 "${run[@]}" uv run uvicorn app.main:create_app --factory --reload --port 8000 &
 
 cd "$root/frontend"
