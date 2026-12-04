@@ -74,13 +74,31 @@ private, so:
   `.github/actions/sane-access`. Pull requests without repo secrets (forks,
   Dependabot) can't install it.
 - **Image builds** fetch it over SSH: `docker build --ssh default` (compose
-  passes your ssh-agent), with a key that can read tortu-ai/sane.
+  passes your ssh-agent), with a key that can read tortu-ai/sane. CI's image
+  builds (`ci.yml`, the release gate and `publish.yml`) pass the deploy key.
 - **Local dev** needs git access to tortu-ai/sane, as for any private repo.
 
 When tortu-ai/sane goes public, delete the deploy key on sane, the
 `SANE_DEPLOY_KEY` secret on stax, the sane-access step (that folder and every
-`uses: ./.github/actions/sane-access` line) and the ssh mount in
-`deploy/Dockerfile.backend`. The `[tool.uv.sources]` line keeps working as is.
+`uses: ./.github/actions/sane-access` line, in `ci.yml`, `publish.yml` and the
+`sane-*.yml` workflows) and the ssh mount in `deploy/Dockerfile.backend`. The
+`[tool.uv.sources]` line keeps working as is.
+
+### Sane's release gate
+
+`publish.yml` pushes images only after Sane's release gate passes. The gate's
+workflows are copies (`.github/workflows/sane-sec-release.yml` and the
+`sane-sec-continuous.yml` it calls), because GitHub lets a repo call a
+reusable workflow in a private repo only when both have the same owner. Each
+copy's header names the Sane tag it came from (`core/v1.1.0a3`) and marks
+every change with "Stax:"; once tortu-ai/sane is public, each becomes a
+one-line `uses: tortu-ai/sane/.github/workflows/...@<tag>` call. The gate's
+own config sits at the repo root: `.gitleaks.toml` (the tests' made-up keys),
+`.semgrep/xss.yml` (Sane's XSS rules, unchanged) and `trivy-secret.yaml` (the
+anthropic SDK's docstrings, which Trivy's secret scan misreads as a Google
+key). Both runtime images take their distro's security fixes at build time
+and drop the package managers they never run (pip, setuptools and wheel in
+the API image; npm in the screens image), as Sane's own images do.
 
 ## Layout (the one tree `sane init` writes)
 
