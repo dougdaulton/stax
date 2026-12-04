@@ -224,32 +224,32 @@ class PeopleRepository(Protocol):
 
 def _required_id(value: str | None) -> str:
     if not value:
-        raise ValidationFailed("Missing id")
+        raise ValidationFailed("Missing id", key="stax.error.missing_id")
     return value
 
 
 def clean_team_name(name: str | None) -> str:
     n = (name or "").strip()
     if not n:
-        raise ValidationFailed("Team name is required")
+        raise ValidationFailed("Team name is required", key="stax.error.team_name_required")
     if len(n) > TEAM_NAME_MAX:
-        raise ValidationFailed("Team name is too long")
+        raise ValidationFailed("Team name is too long", key="stax.error.team_name_too_long")
     return n
 
 
 def clean_person_name(name: str | None) -> str:
     n = (name or "").strip()
     if not n:
-        raise ValidationFailed("Name is required")
+        raise ValidationFailed("Name is required", key="stax.error.name_required")
     if len(n) > PERSON_NAME_MAX:
-        raise ValidationFailed("Name is too long")
+        raise ValidationFailed("Name is too long", key="stax.error.name_too_long")
     return n
 
 
 def clean_email(email: str | None) -> str:
     e = (email or "").strip().lower()
     if not EMAIL_RE.match(e):
-        raise ValidationFailed("Enter a valid email")
+        raise ValidationFailed("Enter a valid email", key="stax.error.email_invalid")
     return e
 
 
@@ -263,13 +263,13 @@ def clean_phone(phone: str | None) -> str | None:
     if p is None:
         return None
     if not (7 <= len(p) <= 20) or not PHONE_RE.match(p):
-        raise ValidationFailed("Invalid phone number")
+        raise ValidationFailed("Invalid phone number", key="stax.error.phone_invalid")
     return p
 
 
 def _role(role: str) -> Role:
     if role not in ROLES:
-        raise ValidationFailed("Invalid role")
+        raise ValidationFailed("Invalid role", key="stax.error.role_invalid")
     return role  # type: ignore[return-value]
 
 
@@ -277,7 +277,7 @@ def _payment_method(method: str | None) -> PaymentMethod | None:
     if not method:
         return None
     if method not in PAYMENT_METHODS:
-        raise ValidationFailed("Invalid payment method")
+        raise ValidationFailed("Invalid payment method", key="stax.error.payment_method_invalid")
     return method  # type: ignore[return-value]
 
 
@@ -312,7 +312,7 @@ class PeopleService:
     @staticmethod
     def _admin(actor: Principal) -> None:
         if not actor.is_admin:
-            raise AdminRequired("Only an admin can do that")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
 
     # ---- reads
 
@@ -335,7 +335,7 @@ class PeopleService:
     async def team_members(self, actor: Principal, scope: Scope, team_id: str) -> list[TeamMember]:
         self._admin(actor)
         if await self.repo.team_name(scope, team_id) is None:
-            raise NotFound("Team not found")
+            raise NotFound("Team not found", key="stax.error.team_not_found")
         return await self.repo.team_members(scope, team_id)
 
     async def captain_placements(
@@ -346,7 +346,9 @@ class PeopleService:
         Never beyond. A person may ask for their own; an admin for anyone's.
         """
         if actor.id != captain_id and not actor.is_admin:
-            raise Forbidden("You can only see your own placements")
+            raise Forbidden(
+                "You can only see your own placements", key="stax.error.own_placements_only"
+            )
         teams = await self.repo.teams_of(scope, captain_id)
         by_id: dict[str, TeamMember] = {}
         me = await self.repo.principal(captain_id)
@@ -371,7 +373,9 @@ class PeopleService:
         clean_name = clean_person_name(name)
         clean = clean_email(email) if email and email.strip() else None
         if clean and await self.repo.email_owner(clean):
-            raise Conflict("Someone with that email is already in Stax")
+            raise Conflict(
+                "Someone with that email is already in Stax", key="stax.error.user_exists"
+            )
         user_id = await self.repo.add_person(clean_name, clean)
         if clean and self.email_enabled and self.public_url:
             inviter = first_name(actor.name)
@@ -397,12 +401,12 @@ class PeopleService:
         self._admin(actor)
         _required_id(user_id)
         if user_id == actor.id:
-            raise Forbidden("You can't deactivate yourself")
+            raise Forbidden("You can't deactivate yourself", key="stax.error.self_deactivate")
         target = await self.repo.get_person(user_id)
         if target is None:
-            raise NotFound("User not found")
+            raise NotFound("User not found", key="stax.error.user_not_found")
         if target.role == "admin":
-            raise Forbidden("Can't deactivate an admin")
+            raise Forbidden("Can't deactivate an admin", key="stax.error.admin_deactivate")
         await self.repo.deactivate(user_id, self.clock.now())
         await self.audit.record(scope, "member.deactivated", "user", user_id)
 
@@ -411,17 +415,17 @@ class PeopleService:
         _required_id(user_id)
         new_role = _role(role)
         if user_id == actor.id:
-            raise Forbidden("You can't change your own role")
+            raise Forbidden("You can't change your own role", key="stax.error.self_role_change")
         target = await self.repo.get_person(user_id)
         if target is None:
-            raise NotFound("User not found")
+            raise NotFound("User not found", key="stax.error.user_not_found")
         # Never leave the household without an admin.
         if (
             target.role == "admin"
             and new_role != "admin"
             and not await self.repo.other_active_admin(user_id)
         ):
-            raise Conflict("There must be at least one admin")
+            raise Conflict("There must be at least one admin", key="stax.error.last_admin")
         await self.repo.set_role(user_id, new_role)
         await self.audit.record(scope, "user.role_changed", "user", user_id, {"role": new_role})
 
@@ -432,12 +436,14 @@ class PeopleService:
         clean = clean_email(email)
         target = await self.repo.get_person(user_id)
         if target is None:
-            raise NotFound("User not found")
+            raise NotFound("User not found", key="stax.error.user_not_found")
         if target.role == "admin":
-            raise Forbidden("Can't change an admin's email here")
+            raise Forbidden(
+                "Can't change an admin's email here", key="stax.error.admin_email_locked"
+            )
         owner = await self.repo.email_owner(clean)
         if owner is not None and owner != user_id:
-            raise Conflict("Another member already uses that email")
+            raise Conflict("Another member already uses that email", key="stax.error.email_in_use")
         await self.repo.set_email(user_id, clean)
         await self.audit.record(scope, "member.email_set", "user", user_id)
 
@@ -454,13 +460,19 @@ class PeopleService:
         self._admin(actor)
         _required_id(team_id)
         if await self.repo.team_name(scope, team_id) is None:
-            raise NotFound("Team not found")
+            raise NotFound("Team not found", key="stax.error.team_not_found")
         if await self.repo.team_has_live_tasks(scope, team_id):
-            raise Conflict("This team still has assigned tasks — unassign them first")
+            raise Conflict(
+                "This team still has assigned tasks — unassign them first",
+                key="stax.error.team_has_tasks",
+            )
         if await self.repo.team_has_history(scope, team_id):
             # Postgres would refuse the delete (those rows reference the team); the
             # old app showed "Could not delete team". Say why instead.
-            raise Conflict("This team has finished work on record, so it can't be deleted")
+            raise Conflict(
+                "This team has finished work on record, so it can't be deleted",
+                key="stax.error.team_has_history",
+            )
         await self.repo.delete_team(scope, team_id)
         await self.audit.record(scope, "team.deleted", "team", team_id)
 
@@ -468,9 +480,9 @@ class PeopleService:
         _required_id(team_id)
         _required_id(user_id)
         if await self.repo.team_name(scope, team_id) is None:
-            raise NotFound("Team not found")
+            raise NotFound("Team not found", key="stax.error.team_not_found")
         if await self.repo.get_person(user_id) is None:
-            raise NotFound("User not found")
+            raise NotFound("User not found", key="stax.error.user_not_found")
 
     async def add_member(self, actor: Principal, scope: Scope, team_id: str, user_id: str) -> None:
         self._admin(actor)
@@ -485,7 +497,7 @@ class PeopleService:
         _required_id(team_id)
         _required_id(user_id)
         if await self.repo.team_name(scope, team_id) is None:
-            raise NotFound("Team not found")
+            raise NotFound("Team not found", key="stax.error.team_not_found")
         await self.repo.remove_member(team_id, user_id)
         await self.audit.record(scope, "team.member_removed", "team", team_id, {"userId": user_id})
 
@@ -513,9 +525,14 @@ class PeopleService:
         method = _payment_method(payment_method)
         handle = _blank(payment_handle)
         if handle and len(handle) > PAYMENT_HANDLE_MAX:
-            raise ValidationFailed("Payment handle is too long")
+            raise ValidationFailed(
+                "Payment handle is too long", key="stax.error.payment_handle_too_long"
+            )
         if not clean_mail and not clean_phone_:
-            raise ValidationFailed("Provide at least an email or a phone number")
+            raise ValidationFailed(
+                "Provide at least an email or a phone number",
+                key="stax.error.email_or_phone_required",
+            )
 
         invite = await self.repo.create_invite(
             scope,
@@ -588,8 +605,8 @@ class PeopleService:
         self._admin(actor)
         invite = await self.repo.get_invite(scope, _required_id(invite_id))
         if invite is None:
-            raise NotFound("Invite not found")
+            raise NotFound("Invite not found", key="stax.error.invite_not_found")
         if invite.accepted_at is not None:
-            raise Conflict("That invite was already accepted")
+            raise Conflict("That invite was already accepted", key="stax.error.invite_accepted")
         await self.repo.delete_invite(scope, invite_id)
         await self.audit.record(scope, "invite.revoked", "invite", invite_id, {"name": invite.name})

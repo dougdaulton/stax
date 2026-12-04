@@ -29,6 +29,7 @@ log = logging.getLogger("stax.assistant")
 
 # What the screen shows when the model call fails, whatever the cause.
 COULD_NOT_RESPOND = "Claude couldn't respond just now — try again in a moment"
+COULD_NOT_RESPOND_KEY = "stax.error.assistant_could_not_respond"
 # One chat turn; the SDK's ten-minute default would leave the page hanging.
 TIMEOUT_SECONDS = 120.0
 
@@ -50,7 +51,7 @@ class AnthropicAssistantModel:
     ) -> ModelReply:
         key = await self.config.key()
         if not key:
-            raise AssistantNotConfigured(NOT_SET_UP)
+            raise AssistantNotConfigured(NOT_SET_UP, key="stax.error.assistant_not_set_up")
         model = await self.config.model()
         try:
             async with anthropic.AsyncAnthropic(api_key=key, timeout=TIMEOUT_SECONDS) as client:
@@ -64,26 +65,32 @@ class AnthropicAssistantModel:
         except anthropic.AuthenticationError as exc:
             log.warning("anthropic rejected the key (status %s)", exc.status_code)
             raise UpstreamError(
-                COULD_NOT_RESPOND, hint="Check the Anthropic key in Settings"
+                COULD_NOT_RESPOND,
+                key=COULD_NOT_RESPOND_KEY,
+                hint="Check the Anthropic key in Settings",
+                hint_key="stax.hint.check_ai_key",
             ) from None
         except anthropic.NotFoundError as exc:
             log.warning("anthropic model not found: %s (status %s)", model, exc.status_code)
             raise UpstreamError(
-                COULD_NOT_RESPOND, hint="Check the model name in Settings"
+                COULD_NOT_RESPOND,
+                key=COULD_NOT_RESPOND_KEY,
+                hint="Check the model name in Settings",
+                hint_key="stax.hint.check_ai_model",
             ) from None
         except anthropic.RateLimitError:
             log.warning("anthropic rate limited the assistant")
-            raise UpstreamError(COULD_NOT_RESPOND) from None
+            raise UpstreamError(COULD_NOT_RESPOND, key=COULD_NOT_RESPOND_KEY) from None
         except anthropic.APIStatusError as exc:
             log.warning(
                 "anthropic call failed (status %s, request %s)",
                 exc.status_code,
                 exc.request_id,
             )
-            raise UpstreamError(COULD_NOT_RESPOND) from None
+            raise UpstreamError(COULD_NOT_RESPOND, key=COULD_NOT_RESPOND_KEY) from None
         except anthropic.APIConnectionError as exc:
             log.warning("anthropic unreachable: %s", type(exc).__name__)
-            raise UpstreamError(COULD_NOT_RESPOND) from None
+            raise UpstreamError(COULD_NOT_RESPOND, key=COULD_NOT_RESPOND_KEY) from None
 
         text = ""
         calls: list[ToolCall] = []

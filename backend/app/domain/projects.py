@@ -292,15 +292,15 @@ class ProjectRepository(Protocol):
 def clean_name(name: str) -> str:
     n = (name or "").strip()
     if not n:
-        raise ValidationFailed("Name is required")
+        raise ValidationFailed("Name is required", key="stax.error.name_required")
     if len(n) > NAME_MAX:
-        raise ValidationFailed("Name is too long")
+        raise ValidationFailed("Name is too long", key="stax.error.name_too_long")
     return n
 
 
-def _require_id(value: str | None, message: str) -> str:
+def _require_id(value: str | None, message: str, *, key: str) -> str:
     if not value:
-        raise ValidationFailed(message)
+        raise ValidationFailed(message, key=key)
     return value
 
 
@@ -321,11 +321,11 @@ class ProjectService:
     async def _viewable(self, scope: Scope, user: Principal, project_id: str) -> Project:
         project = await self.repo.get(scope, project_id)
         if project is None:
-            raise NotFound(NOT_FOUND)
+            raise NotFound(NOT_FOUND, key="stax.error.project_not_found")
         if self._owns(user, project):
             return project
         if project_id not in await self.repo.visible_ids(scope, user.id):
-            raise NotFound(NOT_FOUND)
+            raise NotFound(NOT_FOUND, key="stax.error.project_not_found")
         return project
 
     @staticmethod
@@ -357,7 +357,10 @@ class ProjectService:
         """A person's open tasks. Only an admin may print someone else's."""
         target = target_user_id or user.id
         if target != user.id and not user.is_admin:
-            raise Forbidden("Only an admin can print someone else's checklist")
+            raise Forbidden(
+                "Only an admin can print someone else's checklist",
+                key="stax.error.admin_only_others_checklist",
+            )
         copies = order_checklist_tasks(await self.repo.open_copies(scope, target))
         projects = await self.repo.checklist_projects(
             scope, {c.project_id for c in copies if c.project_id}
@@ -370,26 +373,29 @@ class ProjectService:
 
     async def team_ids(self, scope: Scope, user: Principal, user_id: str) -> list[str]:
         if user_id != user.id and not user.is_admin:
-            raise Forbidden("Only an admin can look up someone else's teams")
+            raise Forbidden(
+                "Only an admin can look up someone else's teams",
+                key="stax.error.admin_only_others_teams",
+            )
         return await self.repo.team_ids(scope, user_id)
 
     # ---- owner actions ----
 
     async def _owned(self, scope: Scope, user: Principal, project_id: str | None) -> Project:
         if not user.is_admin:
-            raise AdminRequired("Only an admin can do that")
-        pid = _require_id(project_id, "Missing id")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
+        pid = _require_id(project_id, "Missing id", key="stax.error.missing_id")
         project = await self.repo.get(scope, pid)
         if project is None or project.owner_user_id != user.id:
-            raise NotFound(NOT_FOUND)
+            raise NotFound(NOT_FOUND, key="stax.error.project_not_found")
         return project
 
     async def create(self, scope: Scope, user: Principal, name: str, type: str) -> str:
         if not user.is_admin:
-            raise AdminRequired("Only an admin can do that")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
         clean = clean_name(name)
         if type not in PROJECT_TYPES:
-            raise ValidationFailed("Invalid project type")
+            raise ValidationFailed("Invalid project type", key="stax.error.project_type_invalid")
         project_id = await self.repo.create(
             scope, name=clean, type=type, owner_id=user.id, at=self.clock.now()
         )
@@ -400,8 +406,8 @@ class ProjectService:
 
     async def rename(self, scope: Scope, user: Principal, project_id: str, name: str) -> None:
         if not user.is_admin:
-            raise AdminRequired("Only an admin can do that")
-        _require_id(project_id, "Missing id")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
+        _require_id(project_id, "Missing id", key="stax.error.missing_id")
         clean = clean_name(name)
         await self._owned(scope, user, project_id)
         await self.repo.update(scope, project_id, self.clock.now(), name=clean)
@@ -409,10 +415,10 @@ class ProjectService:
 
     async def set_status(self, scope: Scope, user: Principal, project_id: str, status: str) -> None:
         if not user.is_admin:
-            raise AdminRequired("Only an admin can do that")
-        _require_id(project_id, "Missing id")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
+        _require_id(project_id, "Missing id", key="stax.error.missing_id")
         if status not in PROJECT_STATUSES:
-            raise ValidationFailed("Invalid status")
+            raise ValidationFailed("Invalid status", key="stax.error.status_invalid")
         await self._owned(scope, user, project_id)
         await self.repo.update(scope, project_id, self.clock.now(), status=status)
         await self.audit.record(
@@ -427,10 +433,10 @@ class ProjectService:
         )
 
     async def add_task(self, scope: Scope, user: Principal, project_id: str, task_id: str) -> None:
-        _require_id(task_id, "Missing id")
+        _require_id(task_id, "Missing id", key="stax.error.missing_id")
         await self._owned(scope, user, project_id)
         if not await self.repo.task_exists(scope, task_id):
-            raise NotFound("Task not found")
+            raise NotFound("Task not found", key="stax.error.task_not_found")
         await self.repo.set_task_project(scope, task_id, project_id, self.clock.now())
         await self.audit.record(
             scope, "project.task_added", "project", project_id, {"taskId": task_id}
@@ -440,10 +446,10 @@ class ProjectService:
         self, scope: Scope, user: Principal, project_id: str, task_id: str
     ) -> None:
         """Takes the task out of the project; the task itself stays."""
-        _require_id(task_id, "Missing id")
+        _require_id(task_id, "Missing id", key="stax.error.missing_id")
         await self._owned(scope, user, project_id)
         if not await self.repo.task_exists(scope, task_id):
-            raise NotFound("Task not found")
+            raise NotFound("Task not found", key="stax.error.task_not_found")
         await self.repo.set_task_project(scope, task_id, None, self.clock.now())
         await self.audit.record(
             scope, "project.task_removed", "project", project_id, {"taskId": task_id}
@@ -453,15 +459,19 @@ class ProjectService:
         self, scope: Scope, user: Principal, project_id: str, task_id: str, depends_on: str
     ) -> None:
         if not task_id or not depends_on:
-            raise ValidationFailed("Missing task")
+            raise ValidationFailed("Missing task", key="stax.error.missing_task")
         if task_id == depends_on:
-            raise ValidationFailed("A task can't depend on itself")
+            raise ValidationFailed(
+                "A task can't depend on itself", key="stax.error.dependency_self"
+            )
         await self._owned(scope, user, project_id)
         ids = await self.repo.project_task_ids(scope, project_id)
         if task_id not in ids or depends_on not in ids:
-            raise ValidationFailed("Both tasks must be in this project")
+            raise ValidationFailed(
+                "Both tasks must be in this project", key="stax.error.dependency_other_project"
+            )
         if would_create_cycle(await self.repo.dependencies(scope, project_id), task_id, depends_on):
-            raise Conflict("That would create a dependency loop")
+            raise Conflict("That would create a dependency loop", key="stax.error.dependency_cycle")
         await self.repo.add_dependency(task_id, depends_on, self.clock.now())
         await self.audit.record(
             scope,
@@ -475,7 +485,7 @@ class ProjectService:
         self, scope: Scope, user: Principal, project_id: str, task_id: str, depends_on: str
     ) -> None:
         if not task_id or not depends_on:
-            raise ValidationFailed("Missing task")
+            raise ValidationFailed("Missing task", key="stax.error.missing_task")
         await self._owned(scope, user, project_id)
         # Only edges inside this project, so the owner can't touch another project's edges.
         ids = await self.repo.project_task_ids(scope, project_id)
@@ -500,12 +510,12 @@ class ProjectService:
     ) -> None:
         """Membership grants visibility (a person, or everyone on a team)."""
         if bool(user_id) == bool(team_id):
-            raise ValidationFailed("Missing member")
+            raise ValidationFailed("Missing member", key="stax.error.member_missing")
         await self._owned(scope, user, project_id)
         if user_id and not await self.repo.user_exists(user_id):
-            raise NotFound("Member not found")
+            raise NotFound("Member not found", key="stax.error.member_not_found")
         if team_id and not await self.repo.team_exists(scope, team_id):
-            raise NotFound("Member not found")
+            raise NotFound("Member not found", key="stax.error.member_not_found")
         await self.repo.add_member(
             project_id, user_id=user_id, team_id=team_id, at=self.clock.now()
         )
@@ -516,7 +526,7 @@ class ProjectService:
         self, scope: Scope, user: Principal, project_id: str, member_row_id: str
     ) -> None:
         if not member_row_id:
-            raise ValidationFailed("Missing member")
+            raise ValidationFailed("Missing member", key="stax.error.member_missing")
         await self._owned(scope, user, project_id)
         await self.repo.remove_member(project_id, member_row_id)
         await self.audit.record(
