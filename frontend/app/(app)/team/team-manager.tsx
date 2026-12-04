@@ -408,6 +408,7 @@ function TeamCard({
         <form onSubmit={onAddMember} className="flex gap-2">
           <select
             name="userId"
+            aria-label={`Add a member to ${team.name}`}
             required
             defaultValue=""
             className={`${inputCls} flex-1`}

@@ -25,6 +25,7 @@ import {
   setChoreUrgent,
   undoChore,
 } from "./actions";
+import { tagChipStyle } from "@/lib/tag-style";
 
 function ErrorNote({ message }: { message: string }) {
   return (
@@ -211,7 +212,7 @@ export function ChoreCard({
               <span
                 key={tag.id}
                 className="rounded-full px-2 py-0.5 font-medium"
-                style={{ backgroundColor: `${tag.color}26`, color: tag.color }}
+                style={tagChipStyle(tag.color)}
               >
                 #{tag.name}
               </span>

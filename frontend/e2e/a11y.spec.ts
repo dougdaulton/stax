@@ -83,7 +83,10 @@ for (const theme of THEMES) {
 
     test("login, a sign-in error", async ({ page }, testInfo) => {
       await page.goto("/login?error=Verification");
-      await expect(page.getByRole("alert")).toContainText("invalid or has expired");
+      // Next.js adds its own route announcer with role="alert", so match the message.
+      await expect(
+        page.getByRole("alert").filter({ hasText: "invalid or has expired" }),
+      ).toBeVisible();
       await expectNoViolations(page, testInfo, `login-error-${theme}`);
     });
 

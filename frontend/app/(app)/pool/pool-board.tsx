@@ -16,6 +16,7 @@ import type { ClaimDTO } from "@/lib/pool";
 import { formatCents, type TaskDTO } from "@/lib/task-types";
 
 import { cancelClaim, claimTasks } from "./actions";
+import { tagChipStyle } from "@/lib/tag-style";
 
 const DAY_MS = 86_400_000;
 
@@ -158,7 +159,7 @@ function PoolJobCard({
                 <span
                   key={tag.id}
                   className="rounded-full px-2 py-0.5 font-medium"
-                  style={{ backgroundColor: `${tag.color}26`, color: tag.color }}
+                  style={tagChipStyle(tag.color)}
                 >
                   #{tag.name}
                 </span>
