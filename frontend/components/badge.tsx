@@ -66,7 +66,7 @@ export function useBadgeCounts(): BadgeCounts {
 export function CountDot({ n }: { n: number }) {
   if (n <= 0) return null;
   return (
-    <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold leading-none text-white">
+    <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-none text-white">
       {n > 99 ? "99+" : n}
     </span>
   );

@@ -17,6 +17,8 @@ const backendEnv = `DEMO=1 DATABASE_URL='${DB}' AUTH_URL=http://localhost:3000 $
 
 export default defineConfig({
   testDir: "./e2e",
+  // The accessibility gate runs on its own (playwright.a11y.config.ts).
+  testIgnore: "a11y.spec.ts",
   timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",

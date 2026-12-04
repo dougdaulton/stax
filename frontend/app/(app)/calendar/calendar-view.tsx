@@ -189,8 +189,8 @@ export function CalendarView({
                   today
                     ? "font-bold text-brand-700"
                     : inMonth
-                      ? "text-gray-500"
-                      : "text-gray-300"
+                      ? "text-gray-700"
+                      : "text-gray-500"
                 }`}
               >
                 {today ? (

@@ -2,6 +2,15 @@
 # workflow into the public tortu-ai/sane-ci repo, because a public repo can't
 # call one in the private tortu-ai/sane. Until sane-ci exists, the same jobs are
 # written out here; swap this file for the 10-line caller once it does.
+#
+# Sane's shared gates run from vendored copies (sane-*.yml beside this file):
+# tortu-ai/sane is private and owned by another account, and GitHub only lets
+# a repo with the same owner call its reusable workflows. Each copy says where
+# it came from and becomes a one-line `uses: tortu-ai/sane/...` call once Sane
+# is public. Gates: Security (gitleaks, Semgrep with Sane's XSS rules in
+# .semgrep/, pip-audit, pnpm audit; also weekly), Licences (no GPL or AGPL),
+# Tenant isolation (pytest -m isolation) and Accessibility (axe, WCAG 2.1 AA).
+# Trivy scans the images before they publish (publish.yml).
 name: CI
 
 on:
@@ -9,7 +18,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 6 * * 1" # weekly dependency audit, Mondays
+    - cron: "17 6 * * 1" # weekly Security run (full-history gitleaks, audits), Mondays
   workflow_dispatch:
 
 permissions:
@@ -161,9 +170,72 @@ jobs:
           file: deploy/Dockerfile.frontend
           push: false
 
-  audit:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+  # Sane's shared gates (vendored; see the note at the top).
+  security:
+    name: Security
+    uses: ./.github/workflows/sane-sec-continuous.yml
+    with:
+      python-directory: backend
+      sync-args: "--locked"
+      python-version: "3.12"
+      uv-version: "0.11.32"
+      node-directories: frontend
+      node-version: "24"
+      pnpm-version: "10.34.9"
+      pnpm-audit-level: high
+    secrets:
+      sane-deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
+
+  licenses:
+    name: Licences
+    needs: guard
+    uses: ./.github/workflows/sane-ci-licenses.yml
+    with:
+      python-directory: backend
+      sync-args: "--locked"
+      uv-version: "0.11.32"
+      node-directories: frontend
+      node-version: "24"
+      pnpm-version: "10.34.9"
+      # Stax's own package (not a third-party dependency).
+      ignore-packages: stax
+    secrets:
+      sane-deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
+
+  isolation:
+    name: Tenant isolation
+    needs: guard
+    uses: ./.github/workflows/sane-tenant-isolation.yml
+    with:
+      working-directory: backend
+      uv-version: "0.11.32"
+    secrets:
+      sane-deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
+
+  # Accessibility: axe-core at WCAG 2.1 A + AA on the main screens, light and
+  # dark, in demo mode (frontend/e2e/a11y.spec.ts). The same job as Sane's
+  # "Accessibility" in core.yml, which isn't a reusable workflow.
+  accessibility:
+    name: Accessibility
+    needs: guard
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: stax
+          POSTGRES_PASSWORD: stax # throwaway CI database, not a secret
+          POSTGRES_DB: stax
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U stax" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      E2E_DATABASE_URL: postgresql+asyncpg://stax:stax@localhost:5432/stax
     steps:
       - uses: actions/checkout@v4
       # Read access to the private tortu-ai/sane, for sane-core. When
@@ -176,15 +248,21 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: ${{ env.UV_VERSION }}
-      - name: pip-audit
+      - run: uv sync --locked
         working-directory: backend
-        run: |
-          uv export --locked --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit --strict -r "$RUNNER_TEMP/requirements.txt"
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
       - run: corepack enable
-      - name: pnpm audit
-        working-directory: frontend
-        run: pnpm audit --prod
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm build
+      - name: Axe — WCAG 2.1 AA, light and dark
+        run: pnpm test:a11y
+      - name: Upload axe results and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accessibility-results
+          path: frontend/test-results/
+          retention-days: 14
