@@ -2,27 +2,30 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
+import type { NavLabel } from "@/lib/i18n/keys";
 import { CountDot, useBadgeCounts } from "./badge";
 import { ViewModeProvider, useViewMode } from "./view-mode";
 import { ViewSwitcher } from "./view-switcher";
 
-type NavItem = { href: string; label: string; icon: string; badge?: boolean };
+// `label` names the item's words under stax.nav.
+type NavItem = { href: string; label: NavLabel; icon: string; badge?: boolean };
 
 const ADMIN_NAV: NavItem[] = [
-  { href: "/tasks", label: "Tasks", icon: "✅", badge: true },
-  { href: "/projects", label: "Projects", icon: "📁" },
-  { href: "/workdays", label: "Work Days", icon: "📅" },
-  { href: "/calendar", label: "Calendar", icon: "🗓️" },
-  { href: "/pool", label: "Pool", icon: "🎱" },
-  { href: "/team", label: "Team", icon: "👥" },
-  { href: "/roadmap", label: "Roadmap", icon: "🗳️" },
-  { href: "/patterns", label: "Patterns", icon: "📈" },
+  { href: "/tasks", label: "tasks", icon: "✅", badge: true },
+  { href: "/projects", label: "projects", icon: "📁" },
+  { href: "/workdays", label: "workdays", icon: "📅" },
+  { href: "/calendar", label: "calendar", icon: "🗓️" },
+  { href: "/pool", label: "pool", icon: "🎱" },
+  { href: "/team", label: "team", icon: "👥" },
+  { href: "/roadmap", label: "roadmap", icon: "🗳️" },
+  { href: "/patterns", label: "patterns", icon: "📈" },
   // Unlike Patterns (admin/parent-only, see app/(app)/patterns/page.tsx),
   // Matrix is every family member's own prioritization view — it's in both
   // ADMIN_NAV and MEMBER_NAV, not gated.
-  { href: "/matrix", label: "Matrix", icon: "🧭" },
-  { href: "/settings", label: "Settings", icon: "⚙️" },
+  { href: "/matrix", label: "matrix", icon: "🧭" },
+  { href: "/settings", label: "settings", icon: "⚙️" },
 ];
 
 // Members and captains share this nav; captains additionally get the
@@ -32,14 +35,14 @@ const ADMIN_NAV: NavItem[] = [
 // competition. Matrix, by contrast, IS here — every family member benefits
 // from prioritizing their own tasks.
 const MEMBER_NAV: NavItem[] = [
-  { href: "/jobs", label: "Jobs", icon: "🛠️", badge: true },
-  { href: "/projects", label: "Projects", icon: "📁" },
-  { href: "/calendar", label: "Calendar", icon: "🗓️" },
-  { href: "/pool", label: "Pool", icon: "🎱" },
-  { href: "/matrix", label: "Matrix", icon: "🧭" },
-  { href: "/jobs/earnings", label: "Earnings", icon: "💵" },
-  { href: "/roadmap", label: "Roadmap", icon: "🗳️" },
-  { href: "/settings", label: "Settings", icon: "⚙️" },
+  { href: "/jobs", label: "jobs", icon: "🛠️", badge: true },
+  { href: "/projects", label: "projects", icon: "📁" },
+  { href: "/calendar", label: "calendar", icon: "🗓️" },
+  { href: "/pool", label: "pool", icon: "🎱" },
+  { href: "/matrix", label: "matrix", icon: "🧭" },
+  { href: "/jobs/earnings", label: "earnings", icon: "💵" },
+  { href: "/roadmap", label: "roadmap", icon: "🗳️" },
+  { href: "/settings", label: "settings", icon: "⚙️" },
 ];
 
 function NavLink({
@@ -51,6 +54,7 @@ function NavLink({
   layout: "bottom" | "side";
   badgeCount?: number;
 }) {
+  const t = useTranslations("stax");
   const pathname = usePathname();
   const active = pathname.startsWith(item.href);
   const n = item.badge ? badgeCount : 0;
@@ -73,7 +77,7 @@ function NavLink({
             </span>
           ) : null}
         </span>
-        {item.label}
+        {t(`nav.${item.label}`)}
       </Link>
     );
   }
@@ -88,7 +92,7 @@ function NavLink({
       }
     >
       <span aria-hidden="true">{item.icon}</span>
-      {item.label}
+      {t(`nav.${item.label}`)}
       <CountDot n={n} />
     </Link>
   );
@@ -101,6 +105,7 @@ function Shell({
   children: React.ReactNode;
   nav: NavItem[];
 }) {
+  const t = useTranslations("stax");
   const { effective } = useViewMode();
   const NAV = nav;
   const { count } = useBadgeCounts();
@@ -119,7 +124,7 @@ function Shell({
     return (
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-gray-50">
         <header className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-2 print:hidden">
-          <span className="font-bold text-brand-700">Stax</span>
+          <span className="font-bold text-brand-700">{t("app.name")}</span>
           <ViewSwitcher />
         </header>
         <div className="flex-1 px-4 py-4 pb-20 print:pb-0">{children}</div>
@@ -150,7 +155,7 @@ function Shell({
                     <span className="text-lg leading-none" aria-hidden="true">
                       {item.icon}
                     </span>
-                    {item.label}
+                    {t(`nav.${item.label}`)}
                   </Link>
                 );
               })}
@@ -166,7 +171,7 @@ function Shell({
             <button
               type="button"
               onClick={() => setMoreOpen((v) => !v)}
-              aria-label="More"
+              aria-label={t("nav.more")}
               aria-expanded={moreOpen}
               className={
                 overflowActive || moreOpen
@@ -177,7 +182,7 @@ function Shell({
               <span className="text-lg leading-none" aria-hidden="true">
                 ⋯
               </span>
-              More
+              {t("nav.more")}
             </button>
           ) : null}
         </nav>
@@ -190,7 +195,7 @@ function Shell({
       <div className="mx-auto flex min-h-screen w-full max-w-4xl bg-gray-50">
         <aside className="flex w-48 flex-col gap-1 border-r border-gray-200 bg-white p-3 print:hidden">
           <span className="mb-4 px-3 text-lg font-bold text-brand-700">
-            Stax
+            {t("app.name")}
           </span>
           {NAV.map((item) => (
             <NavLink key={item.href} item={item} layout="side" badgeCount={count} />
@@ -208,7 +213,7 @@ function Shell({
   return (
     <div className="flex min-h-screen bg-gray-50">
       <aside className="flex w-60 flex-col gap-1 border-r border-gray-200 bg-white p-4 print:hidden">
-        <span className="mb-5 px-3 text-xl font-bold text-brand-700">Stax</span>
+        <span className="mb-5 px-3 text-xl font-bold text-brand-700">{t("app.name")}</span>
         {NAV.map((item) => (
           <NavLink key={item.href} item={item} layout="side" badgeCount={count} />
         ))}
@@ -223,10 +228,10 @@ function Shell({
   );
 }
 
-const CHORES_ITEM: NavItem = { href: "/chores", label: "Chores", icon: "🧹" };
+const CHORES_ITEM: NavItem = { href: "/chores", label: "chores", icon: "🧹" };
 const ASSISTANT_ITEM: NavItem = {
   href: "/assistant",
-  label: "Assistant",
+  label: "assistant",
   icon: "✨",
 };
 

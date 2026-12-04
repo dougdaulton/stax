@@ -58,9 +58,11 @@ def process_image(data: bytes, ext: str) -> ProcessedImage:
             img = Image.open(io.BytesIO(data))
             img.load()
     except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
-        raise TooLarge("Image is too large") from exc
+        raise TooLarge("Image is too large", key="stax.error.image_too_large") from exc
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as exc:
-        raise UnsupportedMedia("That file isn't a readable image") from exc
+        raise UnsupportedMedia(
+            "That file isn't a readable image", key="stax.error.image_unreadable"
+        ) from exc
 
     img = ImageOps.exif_transpose(img) or img
     out_ext, fmt = _STORE_AS.get(ext, ("jpg", "JPEG"))

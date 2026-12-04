@@ -207,7 +207,7 @@ async def google_login(
 ) -> Response:
     oauth = request.app.state.oauth
     if oauth is None or c.settings.demo:
-        raise NotFound("Google sign-in isn't configured")
+        raise NotFound("Google sign-in isn't configured", key="stax.error.google_not_configured")
     request.session["next"] = _safe_next(next)
     if invite:
         request.session["invite"] = invite
@@ -345,7 +345,7 @@ async def demo_login(
 ) -> Response:
     """Enter the demo as the admin (demo / demo) or as a seeded persona (userId)."""
     if not c.settings.demo:
-        raise NotFound("Not found")
+        raise NotFound("Not found", key="stax.error.not_found")
     if user_id:
         person = await s.get(UserRow, user_id)
         if person is None or person.deactivated_at is not None:

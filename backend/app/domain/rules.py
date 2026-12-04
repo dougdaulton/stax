@@ -52,6 +52,8 @@ DELAY_CONSEQUENCE_ERROR = (
     "Explain the downstream consequences of delay before marking this urgent "
     "under the Triage Matrix."
 )
+# Its string in app/locales, for the request's language.
+DELAY_CONSEQUENCE_ERROR_KEY = "stax.error.triage_needs_consequence"
 
 
 def as_task_color(value: str | None) -> TaskColor | None:

@@ -89,10 +89,10 @@ class PoolRepository(Protocol):
         ...
 
 
-def _clean_text(value: str | None, too_long: str) -> str | None:
+def _clean_text(value: str | None, too_long: str, *, key: str) -> str | None:
     text = (value or "").strip()
     if len(text) > MAX_CLAIM_TEXT:
-        raise ValidationFailed(too_long)
+        raise ValidationFailed(too_long, key=key)
     return text or None
 
 
@@ -116,30 +116,38 @@ class PoolService:
 
     async def pending_claims(self, scope: Scope, user: Principal) -> list[ClaimView]:
         if not user.is_admin:
-            raise AdminRequired("Only an admin can do that")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
         return await self.repo.claim_views(scope, status="pending")
 
     async def claim(
         self, scope: Scope, user: Principal, task_ids: Sequence[str], message: str | None = None
     ) -> str:
         if not task_ids:
-            raise ValidationFailed("Pick at least one job")
+            raise ValidationFailed("Pick at least one job", key="stax.error.jobs_pick_one")
         if len(task_ids) > MAX_CLAIM_TASKS:
-            raise ValidationFailed("Max 10 jobs per request")
+            raise ValidationFailed("Max 10 jobs per request", key="stax.error.pool_too_many")
         if any(not i for i in task_ids):
-            raise ValidationFailed("Invalid input")
-        note = _clean_text(message, "Keep the note under 500 characters")
+            raise ValidationFailed("Invalid input", key="stax.error.input_invalid")
+        note = _clean_text(
+            message, "Keep the note under 500 characters", key="stax.error.note_under_500"
+        )
         ids = list(dict.fromkeys(task_ids))
 
         if await self.repo.has_pending_claim(scope, user.id):
-            raise Conflict("You already have a pending request")
+            raise Conflict(
+                "You already have a pending request", key="stax.error.pool_pending_exists"
+            )
         rows = await self.repo.claimable(scope, ids)
         if len(rows) != len(ids):
-            raise Conflict("Some of those jobs aren't available anymore — refresh and try again")
+            raise Conflict(
+                "Some of those jobs aren't available anymore — refresh and try again",
+                key="stax.error.pool_jobs_gone",
+            )
         held = await self.repo.held_task_ids(scope)
         if any(i in held for i in ids):
             raise Conflict(
-                "Someone else already requested one of those jobs — refresh and try again"
+                "Someone else already requested one of those jobs — refresh and try again",
+                key="stax.error.pool_claim_taken",
             )
 
         claim_id = await self.repo.insert_claim(scope, user.id, ids, note, self.clock.now())
@@ -166,18 +174,18 @@ class PoolService:
 
     async def _pending(self, scope: Scope, claim_id: str) -> ClaimRecord:
         if not claim_id:
-            raise ValidationFailed("Missing id")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
         claim = await self.repo.get_claim(scope, claim_id)
         if claim is None:
-            raise NotFound("Request not found")
+            raise NotFound("Request not found", key="stax.error.request_not_found")
         return claim
 
     async def cancel(self, scope: Scope, user: Principal, claim_id: str) -> None:
         claim = await self._pending(scope, claim_id)
         if claim.claimer_user_id != user.id:
-            raise Forbidden("Not your request")
+            raise Forbidden("Not your request", key="stax.error.not_your_request")
         if claim.status != "pending":
-            raise Conflict("Request already resolved")
+            raise Conflict("Request already resolved", key="stax.error.request_already_resolved")
         await self.repo.update_claim(scope, claim.id, status="cancelled")
         await self.audit.record(
             scope, "pool.cancelled", "pool_claim", claim.id, {"taskIds": claim.task_ids}
@@ -186,16 +194,19 @@ class PoolService:
     async def approve(self, scope: Scope, admin: Principal, claim_id: str) -> None:
         """Assign every job that is still available; note the ones that weren't."""
         if not admin.is_admin:
-            raise AdminRequired("Only an admin can do that")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
         claim = await self._pending(scope, claim_id)
         if claim.status != "pending":
-            raise Conflict("Request already resolved")
+            raise Conflict("Request already resolved", key="stax.error.request_already_resolved")
 
         available = await self.repo.claimable(scope, claim.task_ids)
         available_ids = {r.id for r in available}
         skipped = [i for i in claim.task_ids if i not in available_ids]
         if not available:
-            raise Conflict("None of those jobs are still available — decline the request instead")
+            raise Conflict(
+                "None of those jobs are still available — decline the request instead",
+                key="stax.error.pool_none_available",
+            )
 
         assigned: list[str] = []
         failed: list[str] = []
@@ -208,7 +219,9 @@ class PoolService:
             except StaxError:
                 failed.append(row.id)
         if not assigned:
-            raise Conflict("Could not assign those jobs — try again")
+            raise Conflict(
+                "Could not assign those jobs — try again", key="stax.error.pool_assign_failed"
+            )
 
         notes: list[str] = []
         if skipped:
@@ -249,11 +262,13 @@ class PoolService:
         self, scope: Scope, admin: Principal, claim_id: str, reply: str | None = None
     ) -> None:
         if not admin.is_admin:
-            raise AdminRequired("Only an admin can do that")
-        response = _clean_text(reply, "Keep the reply under 500 characters")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
+        response = _clean_text(
+            reply, "Keep the reply under 500 characters", key="stax.error.reply_under_500"
+        )
         claim = await self._pending(scope, claim_id)
         if claim.status != "pending":
-            raise Conflict("Request already resolved")
+            raise Conflict("Request already resolved", key="stax.error.request_already_resolved")
         await self.repo.update_claim(
             scope,
             claim.id,
