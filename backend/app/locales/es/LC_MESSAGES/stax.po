@@ -1,0 +1,545 @@
+# Spanish strings for Stax.
+# MACHINE-TRANSLATED: written by a machine from the English file, not yet checked by a person.
+# Remove this line once a Spanish speaker has reviewed every string.
+# Placeholders like {field} are filled in by Stax; keep them as they are.
+msgid ""
+msgstr ""
+"Project-Id-Version: Stax 0.3\n"
+"Report-Msgid-Bugs-To: Stax maintainers\n"
+"POT-Creation-Date: 2026-12-03 00:00+0000\n"
+"PO-Revision-Date: 2026-12-03 00:00+0000\n"
+"Last-Translator: Machine translation (not yet reviewed)\n"
+"Language: es\n"
+"Language-Team: Unassigned\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "stax.error.access_invite_required"
+msgstr "Necesitas una invitación para unirte a Stax"
+
+msgid "stax.error.add_proof_photo"
+msgstr "Primero agrega una foto de prueba"
+
+msgid "stax.error.admin_deactivate"
+msgstr "No se puede desactivar a un administrador"
+
+msgid "stax.error.admin_email_locked"
+msgstr "Aquí no se puede cambiar el correo de un administrador"
+
+msgid "stax.error.admin_only"
+msgstr "Solo un administrador puede hacer eso"
+
+msgid "stax.error.admin_only_chore_delete"
+msgstr "Solo un administrador puede eliminar quehaceres"
+
+msgid "stax.error.admin_only_instruction_media"
+msgstr "Solo un administrador puede agregar archivos de instrucciones"
+
+msgid "stax.error.admin_only_master_list"
+msgstr "Solo un administrador puede ver la lista maestra"
+
+msgid "stax.error.admin_only_others_checklist"
+msgstr "Solo un administrador puede imprimir la lista de otra persona"
+
+msgid "stax.error.admin_only_others_teams"
+msgstr "Solo un administrador puede ver los equipos de otra persona"
+
+msgid "stax.error.ai_demo_no_key"
+msgstr "El asistente de la demo es un guion y no usa clave"
+
+msgid "stax.error.ai_key_too_long"
+msgstr "Esa clave parece demasiado larga"
+
+msgid "stax.error.ai_key_too_short"
+msgstr "Esa clave parece demasiado corta"
+
+msgid "stax.error.ai_model_invalid"
+msgstr "Modelo no válido"
+
+msgid "stax.error.ai_no_encryption"
+msgstr "Primero define ENCRYPTION_KEY en el entorno para que la clave se guarde cifrada."
+
+msgid "stax.error.already_assigned"
+msgstr "Ya está asignado: primero quita la asignación"
+
+msgid "stax.error.already_committed"
+msgstr "Ya se confirmó"
+
+msgid "stax.error.assignee_not_found"
+msgstr "No se encontró a la persona asignada"
+
+msgid "stax.error.assistant_could_not_respond"
+msgstr "Claude no pudo responder ahora mismo; inténtalo de nuevo en un momento"
+
+msgid "stax.error.assistant_not_set_up"
+msgstr "El asistente todavía no está configurado"
+
+msgid "stax.error.assistant_roles"
+msgstr "El asistente es para administradores y capitanes"
+
+msgid "stax.error.attachments_invalid"
+msgstr "Archivos adjuntos no válidos"
+
+msgid "stax.error.chat_not_found"
+msgstr "No se encontró el chat"
+
+msgid "stax.error.chore_already_done"
+msgstr "Ya está hecho"
+
+msgid "stax.error.chore_already_paid"
+msgstr "Ya se pagó"
+
+msgid "stax.error.chore_not_done"
+msgstr "Todavía no está hecho"
+
+msgid "stax.error.chore_not_found"
+msgstr "No se encontró el quehacer"
+
+msgid "stax.error.chore_title_required"
+msgstr "El quehacer necesita un título"
+
+msgid "stax.error.chore_title_too_long"
+msgstr "Es un poco largo"
+
+msgid "stax.error.chore_undo_expired"
+msgstr "Ya pasó el plazo para deshacer"
+
+msgid "stax.error.color_invalid"
+msgstr "Color no válido"
+
+msgid "stax.error.comment_empty"
+msgstr "El comentario no puede estar vacío"
+
+msgid "stax.error.comment_too_long"
+msgstr "El comentario es demasiado largo (máx. 2000 caracteres)"
+
+msgid "stax.error.date_format"
+msgstr "La fecha debe tener el formato AAAA-MM-DD"
+
+msgid "stax.error.date_range_backwards"
+msgstr "La fecha de fin es anterior a la de inicio"
+
+msgid "stax.error.date_range_too_long"
+msgstr "Elige un periodo de un año como máximo"
+
+msgid "stax.error.date_today_or_later"
+msgstr "Elige hoy o una fecha futura"
+
+msgid "stax.error.dependency_cycle"
+msgstr "Eso crearía un ciclo de dependencias"
+
+msgid "stax.error.dependency_other_project"
+msgstr "Ambas tareas deben estar en este proyecto"
+
+msgid "stax.error.dependency_self"
+msgstr "Una tarea no puede depender de sí misma"
+
+msgid "stax.error.description_too_long"
+msgstr "La descripción es demasiado larga"
+
+msgid "stax.error.email_in_use"
+msgstr "Otro miembro ya usa ese correo"
+
+msgid "stax.error.email_invalid"
+msgstr "Escribe un correo válido"
+
+msgid "stax.error.email_or_phone_required"
+msgstr "Indica al menos un correo o un número de teléfono"
+
+msgid "stax.error.field_invalid"
+msgstr "«{field}» no válido"
+
+msgid "stax.error.field_too_long"
+msgstr "«{field}» es demasiado largo (máx. {max} caracteres)"
+
+msgid "stax.error.file_empty"
+msgstr "El archivo está vacío"
+
+msgid "stax.error.file_missing"
+msgstr "Falta el archivo"
+
+msgid "stax.error.google_not_configured"
+msgstr "El inicio de sesión con Google no está configurado"
+
+msgid "stax.error.image_too_large"
+msgstr "La imagen es demasiado grande"
+
+msgid "stax.error.image_too_large_max"
+msgstr "La imagen es demasiado grande (máx. 15 MB)"
+
+msgid "stax.error.image_unreadable"
+msgstr "Ese archivo no es una imagen legible"
+
+msgid "stax.error.import_empty"
+msgstr "No hay nada que importar"
+
+msgid "stax.error.import_row_title_required"
+msgstr "Cada fila necesita un título"
+
+msgid "stax.error.import_too_many"
+msgstr "Se pueden importar hasta 100 tareas a la vez"
+
+msgid "stax.error.input_invalid"
+msgstr "Datos no válidos"
+
+msgid "stax.error.instructions_too_long"
+msgstr "Las instrucciones son demasiado largas"
+
+msgid "stax.error.internal"
+msgstr "Algo salió mal de nuestro lado"
+
+msgid "stax.error.invite_accepted"
+msgstr "Esa invitación ya se aceptó"
+
+msgid "stax.error.invite_not_found"
+msgstr "No se encontró la invitación"
+
+msgid "stax.error.job_cannot_complete"
+msgstr "El trabajo no se puede completar en su estado actual"
+
+msgid "stax.error.job_cannot_start"
+msgstr "El trabajo no se puede empezar en su estado actual"
+
+msgid "stax.error.job_not_found"
+msgstr "No se encontró el trabajo"
+
+msgid "stax.error.job_reopen_finished_only"
+msgstr "Solo se pueden reabrir los trabajos terminados"
+
+msgid "stax.error.jobs_pick_one"
+msgstr "Elige al menos un trabajo"
+
+msgid "stax.error.last_admin"
+msgstr "Debe haber al menos un administrador"
+
+msgid "stax.error.linked_copy_required"
+msgstr "La tarea no es una copia vinculada"
+
+msgid "stax.error.master_task_not_found"
+msgstr "No se encontró la tarea original"
+
+msgid "stax.error.media_delete_forbidden"
+msgstr "Solo quien lo subió o un administrador puede eliminarlo"
+
+msgid "stax.error.media_not_found"
+msgstr "No se encontró el archivo"
+
+msgid "stax.error.media_role_invalid"
+msgstr "role debe ser \"instruction\" o \"proof\""
+
+msgid "stax.error.media_task_id_missing"
+msgstr "Falta taskId"
+
+msgid "stax.error.media_unsupported"
+msgstr "Tipo de archivo no compatible. Usa imágenes jpeg/png/webp/heic o videos mp4/mov/webm."
+
+msgid "stax.error.member_missing"
+msgstr "Falta el miembro"
+
+msgid "stax.error.member_not_found"
+msgstr "No se encontró al miembro"
+
+msgid "stax.error.members_assign_failed"
+msgstr "No se pudo asignar a los miembros elegidos"
+
+msgid "stax.error.members_pick_one"
+msgstr "Elige al menos un miembro"
+
+msgid "stax.error.members_pick_one_of_team"
+msgstr "Elige al menos un miembro de este equipo"
+
+msgid "stax.error.message_empty"
+msgstr "Escribe un mensaje"
+
+msgid "stax.error.message_too_long"
+msgstr "Ese mensaje es demasiado largo"
+
+msgid "stax.error.missing_id"
+msgstr "Falta el id"
+
+msgid "stax.error.missing_task"
+msgstr "Falta la tarea"
+
+msgid "stax.error.missing_task_id"
+msgstr "Falta el id de la tarea"
+
+msgid "stax.error.name_required"
+msgstr "El nombre es obligatorio"
+
+msgid "stax.error.name_too_long"
+msgstr "El nombre es demasiado largo"
+
+msgid "stax.error.not_found"
+msgstr "No se encontró"
+
+msgid "stax.error.not_your_request"
+msgstr "No es tu solicitud"
+
+msgid "stax.error.not_your_task"
+msgstr "No es tu tarea"
+
+msgid "stax.error.note_too_long"
+msgstr "La nota es demasiado larga (máx. 2000 caracteres)"
+
+msgid "stax.error.note_under_500"
+msgstr "La nota debe tener menos de 500 caracteres"
+
+msgid "stax.error.nothing_selected"
+msgstr "No hay nada seleccionado"
+
+msgid "stax.error.only_family"
+msgstr "Solo para la familia"
+
+msgid "stax.error.own_placements_only"
+msgstr "Solo puedes ver tus propias asignaciones"
+
+msgid "stax.error.payment_handle_too_long"
+msgstr "El usuario de pago es demasiado largo"
+
+msgid "stax.error.payment_job_not_finished"
+msgstr "«{title}» todavía no está terminado"
+
+msgid "stax.error.payment_method_invalid"
+msgstr "Método de pago no válido"
+
+msgid "stax.error.payment_method_required"
+msgstr "Elige cómo pagaste"
+
+msgid "stax.error.payment_not_named_job"
+msgstr "«{title}» no es un trabajo de {name}"
+
+msgid "stax.error.payment_not_their_job"
+msgstr "«{title}» no es un trabajo de esa persona"
+
+msgid "stax.error.payment_too_many_jobs"
+msgstr "Máximo {max} trabajos por pago"
+
+msgid "stax.error.person_not_found"
+msgstr "No se encontró a la persona"
+
+msgid "stax.error.person_or_team_pick_one"
+msgstr "Elige exactamente una persona o un equipo"
+
+msgid "stax.error.phone_invalid"
+msgstr "Número de teléfono no válido"
+
+msgid "stax.error.pool_assign_failed"
+msgstr "No se pudieron asignar esos trabajos; inténtalo de nuevo"
+
+msgid "stax.error.pool_claim_taken"
+msgstr "Otra persona ya solicitó uno de esos trabajos; actualiza e inténtalo de nuevo"
+
+msgid "stax.error.pool_jobs_gone"
+msgstr "Algunos de esos trabajos ya no están disponibles; actualiza e inténtalo de nuevo"
+
+msgid "stax.error.pool_none_available"
+msgstr "Ninguno de esos trabajos sigue disponible; mejor rechaza la solicitud"
+
+msgid "stax.error.pool_pending_exists"
+msgstr "Ya tienes una solicitud pendiente"
+
+msgid "stax.error.pool_too_many"
+msgstr "Máximo 10 trabajos por solicitud"
+
+msgid "stax.error.project_not_found"
+msgstr "No se encontró el proyecto"
+
+msgid "stax.error.project_type_invalid"
+msgstr "Tipo de proyecto no válido"
+
+msgid "stax.error.proposal_commit_empty"
+msgstr "No hay nada que confirmar"
+
+msgid "stax.error.proposal_commit_too_many"
+msgstr "Se pueden confirmar hasta 100 tareas a la vez"
+
+msgid "stax.error.proposal_missing"
+msgstr "Ese mensaje no tiene propuesta"
+
+msgid "stax.error.proposal_not_found"
+msgstr "No se encontró la propuesta"
+
+msgid "stax.error.proposed_task.assignee_invalid"
+msgstr "Tarea {n}: assigneeName no válido"
+
+msgid "stax.error.proposed_task.due_date_format"
+msgstr "Tarea {n}: la fecha límite debe tener el formato AAAA-MM-DD"
+
+msgid "stax.error.proposed_task.field_invalid"
+msgstr "Tarea {n}: «{field}» no válido"
+
+msgid "stax.error.proposed_task.field_too_long"
+msgstr "Tarea {n}: «{field}» es demasiado largo"
+
+msgid "stax.error.proposed_task.invalid"
+msgstr "Tarea {n}: tarea no válida"
+
+msgid "stax.error.proposed_task.kind_invalid"
+msgstr "Tarea {n}: tipo no válido"
+
+msgid "stax.error.proposed_task.priority_invalid"
+msgstr "Tarea {n}: prioridad no válida"
+
+msgid "stax.error.proposed_task.recurrence_invalid"
+msgstr "Tarea {n}: repetición no válida"
+
+msgid "stax.error.proposed_task.tag_length"
+msgstr "Tarea {n}: las etiquetas deben tener de 1 a 50 caracteres"
+
+msgid "stax.error.proposed_task.title_required"
+msgstr "Tarea {n}: el título es obligatorio"
+
+msgid "stax.error.proposed_task.title_too_long"
+msgstr "Tarea {n}: el título es demasiado largo"
+
+msgid "stax.error.proposed_task.too_many_tags"
+msgstr "Tarea {n}: una tarea puede tener como máximo 25 etiquetas"
+
+msgid "stax.error.proposed_task.value_invalid"
+msgstr "Tarea {n}: valor no válido"
+
+msgid "stax.error.reply_under_500"
+msgstr "La respuesta debe tener menos de 500 caracteres"
+
+msgid "stax.error.request_already_resolved"
+msgstr "La solicitud ya se resolvió"
+
+msgid "stax.error.request_not_found"
+msgstr "No se encontró la solicitud"
+
+msgid "stax.error.response_invalid"
+msgstr "Respuesta no válida"
+
+msgid "stax.error.roadmap_item_not_found"
+msgstr "No se encontró el elemento de la hoja de ruta"
+
+msgid "stax.error.roadmap_vote_invalid"
+msgstr "Vota a favor (1), en contra (-1) o retira tu voto (0)"
+
+msgid "stax.error.role_invalid"
+msgstr "Rol no válido"
+
+msgid "stax.error.self_deactivate"
+msgstr "No puedes desactivar tu propia cuenta"
+
+msgid "stax.error.self_role_change"
+msgstr "No puedes cambiar tu propio rol"
+
+msgid "stax.error.sign_in_first"
+msgstr "Primero inicia sesión"
+
+msgid "stax.error.status_invalid"
+msgstr "Estado no válido"
+
+msgid "stax.error.tag_empty"
+msgstr "Las etiquetas no pueden estar vacías"
+
+msgid "stax.error.tag_too_long"
+msgstr "Las etiquetas tienen como máximo 50 caracteres"
+
+msgid "stax.error.tags_too_many"
+msgstr "Una tarea puede tener como máximo 25 etiquetas"
+
+msgid "stax.error.task_not_found"
+msgstr "No se encontró la tarea"
+
+msgid "stax.error.task_not_team_assigned"
+msgstr "Esta tarea no está asignada a un equipo"
+
+msgid "stax.error.task_title_needed"
+msgstr "La tarea necesita un título"
+
+msgid "stax.error.team_has_history"
+msgstr "Este equipo tiene trabajo terminado registrado, así que no se puede eliminar"
+
+msgid "stax.error.team_has_tasks"
+msgstr "Este equipo todavía tiene tareas asignadas; primero quita esas asignaciones"
+
+msgid "stax.error.team_name_required"
+msgstr "El nombre del equipo es obligatorio"
+
+msgid "stax.error.team_name_too_long"
+msgstr "El nombre del equipo es demasiado largo"
+
+msgid "stax.error.team_not_found"
+msgstr "No se encontró el equipo"
+
+msgid "stax.error.thumbnail_not_found"
+msgstr "No hay miniatura"
+
+msgid "stax.error.time_format"
+msgstr "La hora debe tener el formato HH:MM"
+
+msgid "stax.error.times_format"
+msgstr "Las horas deben tener el formato HH:MM"
+
+msgid "stax.error.title_required"
+msgstr "El título es obligatorio"
+
+msgid "stax.error.title_too_long"
+msgstr "El título es demasiado largo"
+
+msgid "stax.error.too_many_at_once"
+msgstr "Demasiados a la vez (máx. 500)"
+
+msgid "stax.error.triage_needs_consequence"
+msgstr "Explica las consecuencias de un retraso antes de marcar esto como urgente en la Matriz de triaje."
+
+msgid "stax.error.user_exists"
+msgstr "Alguien con ese correo ya está en Stax"
+
+msgid "stax.error.user_not_found"
+msgstr "No se encontró al usuario"
+
+msgid "stax.error.value_not_negative"
+msgstr "El valor debe ser cero o más"
+
+msgid "stax.error.value_out_of_range"
+msgstr "El valor está fuera de rango"
+
+msgid "stax.error.value_range"
+msgstr "El valor debe estar entre $0 y $1,000,000"
+
+msgid "stax.error.video_too_large"
+msgstr "El video es demasiado grande (máx. 100 MB)"
+
+msgid "stax.error.weekdays_invalid"
+msgstr "Los días de la semana deben ir de 0 (domingo) a 6 (sábado)"
+
+msgid "stax.error.workday_cancelled"
+msgstr "Esta jornada de trabajo se canceló"
+
+msgid "stax.error.workday_counter_date_past"
+msgstr "La fecha propuesta debe ser hoy o posterior"
+
+msgid "stax.error.workday_counter_date_required"
+msgstr "Elige una fecha para proponer"
+
+msgid "stax.error.workday_invite_max"
+msgstr "Invita como máximo a {max} personas"
+
+msgid "stax.error.workday_invite_one"
+msgstr "Invita al menos a una persona"
+
+msgid "stax.error.workday_jobs_max"
+msgstr "Agrupa como máximo {max} trabajos"
+
+msgid "stax.error.workday_message_too_long"
+msgstr "El mensaje debe tener como máximo {max} caracteres"
+
+msgid "stax.error.workday_not_found"
+msgstr "No se encontró la jornada de trabajo"
+
+msgid "stax.error.workday_not_invited"
+msgstr "No tienes invitación para esta jornada de trabajo"
+
+msgid "stax.error.workday_people_unknown"
+msgstr "Algunas de esas personas no son del hogar"
+
+msgid "stax.hint.check_ai_key"
+msgstr "Revisa la clave de Anthropic en Ajustes"
+
+msgid "stax.hint.check_ai_model"
+msgstr "Revisa el nombre del modelo en Ajustes"

@@ -337,11 +337,11 @@ def _parse_due(value: str | None) -> date | None:
     if value is None:
         return None
     if not _ISO_DATE.match(value):
-        raise ValidationFailed("Date must be YYYY-MM-DD")
+        raise ValidationFailed("Date must be YYYY-MM-DD", key="stax.error.date_format")
     try:
         return date.fromisoformat(value)
     except ValueError as exc:
-        raise ValidationFailed("Date must be YYYY-MM-DD") from exc
+        raise ValidationFailed("Date must be YYYY-MM-DD", key="stax.error.date_format") from exc
 
 
 # ---------------------------------------------------------------- service
@@ -360,10 +360,10 @@ class CrewService:
         """A task the admin may hand out: one they created, or on a list they own."""
         task = await self.repo.get_task(scope, task_id)
         if task is None:
-            raise NotFound("Task not found")
+            raise NotFound("Task not found", key="stax.error.task_not_found")
         if task.created_by == user.id or await self.repo.owns_list(scope, task.list_id, user.id):
             return task
-        raise NotFound("Task not found")
+        raise NotFound("Task not found", key="stax.error.task_not_found")
 
     async def _may_work_on(self, scope: Scope, user: Principal, task: TaskRecord) -> bool:
         """The assignee, a member of the assigned team, or an admin."""
@@ -376,7 +376,7 @@ class CrewService:
     async def _my_task(self, scope: Scope, user: Principal, task_id: str) -> TaskRecord:
         task = await self.repo.get_task(scope, task_id)
         if task is None or not await self._may_work_on(scope, user, task):
-            raise NotFound("Job not found")
+            raise NotFound("Job not found", key="stax.error.job_not_found")
         return task
 
     # ---------- assignment
@@ -384,32 +384,36 @@ class CrewService:
     async def assign(self, scope: Scope, actor: Principal, req: AssignRequest) -> str:
         """Hand a master task to one person or one team; returns the copy's id."""
         if not actor.is_admin:
-            raise AdminRequired("Only an admin can do that")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
         if not req.task_id:
-            raise ValidationFailed("Missing id")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
         if (1 if req.user_id else 0) + (1 if req.team_id else 0) != 1:
-            raise ValidationFailed("Pick exactly one person or team")
+            raise ValidationFailed(
+                "Pick exactly one person or team", key="stax.error.person_or_team_pick_one"
+            )
         value_given = not isinstance(req.value_cents, _Keep) and req.value_cents is not None
         if value_given and not 0 <= req.value_cents <= MAX_VALUE_CENTS:  # type: ignore[operator]
-            raise ValidationFailed("Value is out of range")
+            raise ValidationFailed("Value is out of range", key="stax.error.value_out_of_range")
         due = req.due_date if isinstance(req.due_date, _Keep) else _parse_due(req.due_date)
         if req.instructions is not None and len(req.instructions) > MAX_INSTRUCTIONS:
-            raise ValidationFailed("Instructions are too long")
+            raise ValidationFailed(
+                "Instructions are too long", key="stax.error.instructions_too_long"
+            )
 
         master = await self._owned_task(scope, actor, req.task_id)
         if await self.repo.find_live_copy(scope, master.id) is not None:
-            raise Conflict("Already assigned — unassign first")
+            raise Conflict("Already assigned — unassign first", key="stax.error.already_assigned")
 
         if req.user_id:
             assignee = await self.repo.active_person(req.user_id)
             if assignee is None:
-                raise NotFound("Assignee not found")
+                raise NotFound("Assignee not found", key="stax.error.assignee_not_found")
             dest_list = await self.repo.ensure_personal_list(scope, assignee.id)
         else:
             assert req.team_id is not None
             team_name = await self.repo.team_name(scope, req.team_id)
             if team_name is None:
-                raise NotFound("Team not found")
+                raise NotFound("Team not found", key="stax.error.team_not_found")
             dest_list = await self.repo.ensure_team_list(scope, req.team_id, team_name)
 
         # Instructions go on the copy only; the master's notes stay as they were.
@@ -495,9 +499,9 @@ class CrewService:
     async def unassign(self, scope: Scope, actor: Principal, master_id: str) -> None:
         """Take the job back: the copy goes, the master returns to the backlog."""
         if not actor.is_admin:
-            raise AdminRequired("Only an admin can do that")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
         if not master_id:
-            raise ValidationFailed("Missing id")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
         master = await self._owned_task(scope, actor, master_id)
         now = self.clock.now()
         copy = await self.repo.find_live_copy(scope, master.id)
@@ -527,18 +531,22 @@ class CrewService:
         Members not picked simply drop the job. Returns how many got one.
         """
         if not actor.is_admin:
-            raise AdminRequired("Only an admin can do that")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
         if not master_id:
-            raise ValidationFailed("Missing id")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
         if not user_ids:
-            raise ValidationFailed("Pick at least one member")
+            raise ValidationFailed("Pick at least one member", key="stax.error.members_pick_one")
         master = await self._owned_task(scope, actor, master_id)
         if not master.assigned_team_id:
-            raise Conflict("This task isn't assigned to a team")
+            raise Conflict(
+                "This task isn't assigned to a team", key="stax.error.task_not_team_assigned"
+            )
         members = set(await self.repo.team_member_ids(scope, master.assigned_team_id))
         selected = [uid for uid in dict.fromkeys(user_ids) if uid in members]
         if not selected:
-            raise ValidationFailed("Pick at least one member of this team")
+            raise ValidationFailed(
+                "Pick at least one member of this team", key="stax.error.members_pick_one_of_team"
+            )
 
         created = 0
         for member_id in selected:
@@ -569,7 +577,9 @@ class CrewService:
                 # Couldn't assign: drop the fresh task so nothing dangles.
                 await self.repo.update_task(scope, new_id, deleted_at=self.clock.now())
         if created == 0:
-            raise Conflict("Could not assign to the selected members")
+            raise Conflict(
+                "Could not assign to the selected members", key="stax.error.members_assign_failed"
+            )
 
         await self.unassign(scope, actor, master.id)
         now = self.clock.now()
@@ -586,19 +596,21 @@ class CrewService:
         recurring series on (``TaskService.continue_series``).
         """
         if not copy_id:
-            raise ValidationFailed("Missing id")
+            raise ValidationFailed("Missing id", key="stax.error.missing_id")
         copy = await self.repo.get_task(scope, copy_id)
         if copy is None:
-            raise NotFound("Task not found")
+            raise NotFound("Task not found", key="stax.error.task_not_found")
         if not copy.source_task_id:
-            raise ValidationFailed("Task is not a linked copy")
+            raise ValidationFailed(
+                "Task is not a linked copy", key="stax.error.linked_copy_required"
+            )
         if not await self._may_work_on(scope, actor, copy):
-            raise Forbidden("Not your task")
+            raise Forbidden("Not your task", key="stax.error.not_your_task")
         if copy.status not in ("in_progress", "done"):
             return None
         master = await self.repo.get_task(scope, copy.source_task_id)
         if master is None:
-            raise NotFound("Master task not found")
+            raise NotFound("Master task not found", key="stax.error.master_task_not_found")
         if master.status in PROTECTED_MASTER_STATUSES:
             return None
         now = self.clock.now()
@@ -653,15 +665,17 @@ class CrewService:
         )
         view = await self.repo.task_view(scope, task_id) if allowed else None
         if view is None:
-            raise NotFound("Job not found")
+            raise NotFound("Job not found", key="stax.error.job_not_found")
         return view
 
     async def start_job(self, scope: Scope, user: Principal, task_id: str) -> None:
         if not task_id:
-            raise ValidationFailed("Missing task id")
+            raise ValidationFailed("Missing task id", key="stax.error.missing_task_id")
         task = await self._my_task(scope, user, task_id)
         if task.status != "assigned":
-            raise Conflict("Job can't be started from its current state")
+            raise Conflict(
+                "Job can't be started from its current state", key="stax.error.job_cannot_start"
+            )
         await self.repo.update_task(
             scope, task.id, status="in_progress", updated_at=self.clock.now()
         )
@@ -673,15 +687,20 @@ class CrewService:
     ) -> str | None:
         """Finish the worker's job; returns the master's id when that finished it too."""
         if not task_id:
-            raise ValidationFailed("Missing task id")
+            raise ValidationFailed("Missing task id", key="stax.error.missing_task_id")
         note = (note or "").strip()
         if len(note) > MAX_JOB_NOTE:
-            raise ValidationFailed("Note is too long (max 2000 characters)")
+            raise ValidationFailed(
+                "Note is too long (max 2000 characters)", key="stax.error.note_too_long"
+            )
         task = await self._my_task(scope, user, task_id)
         if task.status not in ("in_progress", "assigned"):
-            raise Conflict("Job can't be completed from its current state")
+            raise Conflict(
+                "Job can't be completed from its current state",
+                key="stax.error.job_cannot_complete",
+            )
         if task.photo_required and not await self.repo.has_proof_media(scope, task.id):
-            raise Conflict("Add a proof photo first")
+            raise Conflict("Add a proof photo first", key="stax.error.add_proof_photo")
 
         now = self.clock.now()
         notes = (f"{task.notes}\n\n{note}" if task.notes else note) if note else task.notes
@@ -708,10 +727,12 @@ class CrewService:
 
     async def reopen_job(self, scope: Scope, user: Principal, task_id: str) -> None:
         if not task_id:
-            raise ValidationFailed("Missing task id")
+            raise ValidationFailed("Missing task id", key="stax.error.missing_task_id")
         task = await self._my_task(scope, user, task_id)
         if task.status != "done":
-            raise Conflict("Only finished jobs can be reopened")
+            raise Conflict(
+                "Only finished jobs can be reopened", key="stax.error.job_reopen_finished_only"
+            )
         await self.repo.update_task(
             scope, task.id, status="in_progress", completed_at=None, updated_at=self.clock.now()
         )
@@ -737,35 +758,55 @@ class CrewService:
         still at done/verified is marked paid along with its copy.
         """
         if not actor.is_admin:
-            raise AdminRequired("Only an admin can do that")
+            raise AdminRequired("Only an admin can do that", key="stax.error.admin_only")
         ids = list(dict.fromkeys(i for i in task_ids if i))
         if not ids:
-            raise ValidationFailed("Pick at least one job")
+            raise ValidationFailed("Pick at least one job", key="stax.error.jobs_pick_one")
         if len(ids) > MAX_PAYMENT_TASKS:
-            raise ValidationFailed(f"Max {MAX_PAYMENT_TASKS} jobs per payment")
+            raise ValidationFailed(
+                f"Max {MAX_PAYMENT_TASKS} jobs per payment",
+                key="stax.error.payment_too_many_jobs",
+                params={"max": MAX_PAYMENT_TASKS},
+            )
         note = (note or "").strip() or None
         if note and len(note) > MAX_PAYMENT_NOTE:
-            raise ValidationFailed("Keep the note under 500 characters")
+            raise ValidationFailed(
+                "Keep the note under 500 characters", key="stax.error.note_under_500"
+            )
         payee = await self.repo.active_person(payee_id)
         if payee is None:
-            raise NotFound("Person not found")
+            raise NotFound("Person not found", key="stax.error.person_not_found")
         how = method or payee.payment_method
         if how not in PAYMENT_METHODS:
-            raise ValidationFailed("Pick how you paid")
+            raise ValidationFailed("Pick how you paid", key="stax.error.payment_method_required")
 
         payee_teams = set(await self.repo.user_team_ids(scope, payee.id))
         tasks: list[TaskRecord] = []
         for tid in ids:
             task = await self.repo.get_task(scope, tid)
             if task is None:
-                raise NotFound("Job not found")
+                raise NotFound("Job not found", key="stax.error.job_not_found")
             if not (
                 task.assigned_to_user_id == payee.id
                 or (task.assigned_team_id is not None and task.assigned_team_id in payee_teams)
             ):
-                raise ValidationFailed(f"“{task.title}” isn't {payee.name or 'their'} job")
+                if payee.name:
+                    raise ValidationFailed(
+                        f"“{task.title}” isn't {payee.name}'s job",
+                        key="stax.error.payment_not_named_job",
+                        params={"title": task.title, "name": payee.name},
+                    )
+                raise ValidationFailed(
+                    f"“{task.title}” isn't their job",
+                    key="stax.error.payment_not_their_job",
+                    params={"title": task.title},
+                )
             if task.status not in ("done", "verified"):
-                raise Conflict(f"“{task.title}” isn't finished yet")
+                raise Conflict(
+                    f"“{task.title}” isn't finished yet",
+                    key="stax.error.payment_job_not_finished",
+                    params={"title": task.title},
+                )
             tasks.append(task)
 
         now = self.clock.now()
