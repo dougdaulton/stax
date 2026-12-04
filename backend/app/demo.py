@@ -11,6 +11,7 @@ import sys
 
 from .adapters.sql.database import Database
 from .adapters.sql.demo_reset import reset_demo
+from .adapters.sql.groups import ensure_group
 from .config import get_settings
 from .domain.clock import SystemClock
 
@@ -22,9 +23,10 @@ async def _reset() -> None:
     db = Database(settings.database_url)
     try:
         async for s in db.session():
+            group_id = await ensure_group(s, settings.stax_group, settings.stax_group_name)
             await reset_demo(
                 s,
-                tenant_id=settings.stax_tenant_id,
+                tenant_id=group_id,
                 persona_id=settings.stax_persona_id,
                 clock=SystemClock(settings.stax_timezone),
                 uploads_dir=settings.uploads_dir,

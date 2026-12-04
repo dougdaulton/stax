@@ -30,9 +30,8 @@ reported back:
 
 I don't take an agent's word that something works. Every pull request runs the
 checks in the [README](../README.md#is-it-right-how-its-checked): unit and API
-tests on SQLite and Postgres, a migration check that converts a copy of the old
-database's schema and data, browser smoke tests against the demo, and Docker
-builds.
+tests on Postgres, a check that the migrations and the models agree, browser
+smoke tests against the demo, and Docker builds.
 
 What CI can't check (Google sign-in, email delivery, push notifications on a
 real phone, iMessage, the live assistant, a real deploy) stays my job, and the

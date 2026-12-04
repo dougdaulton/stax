@@ -4,8 +4,8 @@
 CSRF origin check, locale, rate limits, the error envelope, Sane's own
 routes); Stax adds its routers through ``extra_routers``. They mount first, so
 where a path is in both (``/api/v1/health``, Stax's sign-in routes) Stax's
-route answers. Stax keeps its own database adapter, sign-in and users until
-they move onto Sane's.
+route answers. Stax's tables live in the ``stax`` schema beside Sane's; its
+users and sign-in stay its own until they move onto Sane's.
 """
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ def create_app(settings: Settings | None = None, **overrides: object) -> FastAPI
             async for s in container.db.session():
                 if await seed_demo(
                     s,
-                    tenant_id=settings.stax_tenant_id,
+                    tenant_id=await container.group_id(),
                     persona_id=settings.stax_persona_id,
                     clock=container.clock,
                 ):
@@ -74,7 +74,7 @@ def create_app(settings: Settings | None = None, **overrides: object) -> FastAPI
                 async for s in container.db.session():
                     await reset_demo(
                         s,
-                        tenant_id=settings.stax_tenant_id,
+                        tenant_id=await container.group_id(),
                         persona_id=settings.stax_persona_id,
                         clock=container.clock,
                         uploads_dir=settings.uploads_dir,

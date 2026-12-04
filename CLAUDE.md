@@ -14,9 +14,11 @@ and tracks what each person has earned. See [`README.md`](./README.md).
 Alembic service on Python 3.12 (uv). Its package is `backend/app/`: a pure
 `domain/` (no web, SQL or Sane imports) behind ports, `adapters/sql` and
 `adapters/standalone` implementing them, `api/` serving `/api/v1`, and `main.py`
-as the entrypoint. It follows Sane's conventions (tenant_id / persona_id with
-one scoped read, error envelope, hashed server-side sessions), so moving onto
-`sane-core` means swapping adapters; see `docs/SANE.md`. The Next.js 15 app
+as the entrypoint. The API is built by sane-core; Stax's tables live in the
+`stax` Postgres schema with their own Alembic track (`python -m sane_core.cli
+db upgrade` runs Sane's track, then Stax's), every household row points at the
+household's Sane group, and reads go through one scoped function. Sign-in is
+still Stax's own; see `docs/SANE.md`. The Next.js 15 app
 (`frontend/`, pnpm) is screens only: server actions call the API through
 `lib/api/server.ts`, and Next proxies `/api/*` to the backend. Don't add logic
 or database access to the frontend.
@@ -38,7 +40,8 @@ Governance (`charter/`, `.specify/`, `specs/`, `docs/`, `_inbox/`) sits beside i
 ```bash
 scripts/dev.sh     # Postgres in Docker, API :8000, screens :3000 (demo mode without .env)
 scripts/test.sh    # ruff, pytest, alembic check, tsc, eslint, vitest, build
-                   # --postgres adds Postgres tests, --e2e the Playwright smoke tests
+                   # --postgres runs the database tests (they need Postgres),
+                   # --e2e the Playwright smoke tests
 ```
 
 ## Conventions
