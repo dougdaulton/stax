@@ -1,0 +1,47 @@
+# FILE: stax-definition.yaml
+# VERSION: 1.3 (RATIFIED)
+# STATUS: RATIFIED 2026-07-05 (owner rulings, decisions set stax/1); re-derived to canon v2.5.0
+# CHANGELOG:
+#   1.3 (2026-07-19) -- Re-pinned derived_from v2.5.0 -> v3.0.0 (coordinated fleet re-derive,
+#       §0.3/P96; standing plan Docket tortu-brain/25). Canon v3.0.0 is the structural MAJOR:
+#       every principle renumbered to the §<chapter>.<n> scheme; the bijective concordance
+#       (tortu-brain core/core-constitution-concordance.yaml) resolves every former P-ref, and
+#       Former-P aliases are permanent. Normative delta vs the prior pin is governance-additive;
+#       no variable values changed. Conformance pass recorded in stax-constitution.md 0.3.
+#   1.2 (2026-07-10) -- Path-only site-layout restructure (websites/prime + websites/demo,
+#       fleet-standard 2026-07-09 wave, on top of the 2026-07-07 versions/poc+sane wave).
+#       App code + build/deploy config: versions/poc/ -> websites/prime/poc/; sane-base
+#       placeholder: versions/sane/ -> websites/prime/sane/; new websites/demo/ (deploy
+#       config only for demo.stax.team, not a separate codebase). No machine-fact values
+#       changed. See .specify/memory/constitution.md AMENDMENT 1.0.2 for full detail.
+#   1.1 (2026-07-06) -- Canon re-derive v2.4.0 -> v2.5.0 (P96 drift-guard). Additive delta:
+#       P97 three-metric observability, P98 agent-repo ownership (owner_agent already set),
+#       P99 Waterfall Gate, P80 replaced (private comms engine + public GitHub phase),
+#       + core-method.md / core-observability.md. No machine-fact values changed.
+#   1.0 (2026-07-05) -- RATIFIED. Owner rulings applied (stax/1): data_classification -> sensitive;
+#       Layer-A compliance deferred to the sane-core migration (product_org stays [none] until then);
+#       DEV-1 stack deviation blessed as interim; shipped work grandfathered. Charter ratified.
+#   0.2 (2026-07-05) -- Charter narrative authored at .specify/memory/constitution.md; open vars flagged.
+#   0.1 (2026-07-04) -- Scaffolded. Validated against tortu-brain core-definition.yaml (schema 2.0).
+
+schema_version: "2.0"
+project_name: stax
+owner_agent: stax                 # P98 agent-repo ownership — self-owned (canon v2.5.0)
+derived_from: v3.0.0            # tortu-brain canon, pinned git tag
+
+design_review: required
+release_certification: required            # P82 -- every repo, day one
+compliance_targets:                        # P81 vetting gate
+  # RULED (stax/1): Layer-A targets deferred to the sane-core migration -> inherit Sane's
+  # posture then; product_org stays [none] until then (GDPR/CCPA/COPPA revisited on migration).
+  product_org: [none]
+  repo_release: [OpenSSF, CodeQL, secrets-scanning]   # declared targets; CI wiring is a follow-up
+  infra_supply: [none]                     # -> Sane base baseline on the planned sane-core migration
+delivery: manual
+autonomy_default: partial
+stack: next-frontend        # DEV-1: currently a self-contained Next app (Auth.js + server
+                            # actions, no separate backend) -- interim vs canon core-stack-frontend;
+                            # converges to the Sane app profile on migration. Recorded in the charter.
+spec_kit: required          # P95 -- GitHub Spec Kit workflow in-repo (.specify/)
+data_classification: sensitive   # RULED (stax/1): minors' PII + contact/payment handles.
+platforms: [claude]

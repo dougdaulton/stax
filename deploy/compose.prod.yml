@@ -1,0 +1,89 @@
+# Production on the server, behind the shared Caddy (caddy-docker-proxy) that
+# owns ports 80/443 and issues TLS. From this folder:
+#   export IMAGE_TAG=<git sha>
+#   ../scripts/with-secrets.sh docker compose -f compose.yml -f compose.prod.yml pull
+#   ../scripts/with-secrets.sh docker compose -f compose.yml -f compose.prod.yml up -d
+#   curl -fsS https://stax.team/api/v1/health
+# The full steps, including the .env files the server needs, are in README.md here.
+#
+# Images come from GHCR, tagged with the git SHA; the server pulls, it doesn't
+# build. Rollback = run again with the previous SHA.
+#
+# BEFORE THE FIRST DEPLOY FROM THIS FILE: set PGDATA_VOLUME to the old stack's
+# database volume and UPLOADS_PATH to its uploads folder (README.md, cutover),
+# or Postgres and the photos start empty. Until the server runs the shared
+# Caddy, add compose.traefik.yml too.
+
+name: stax
+
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    logging: *logs
+
+  migrate:
+    image: ghcr.io/dougdaulton/stax-backend:${IMAGE_TAG:?set IMAGE_TAG to a git SHA}
+    environment:
+      APP_ENV: prod
+      AUTH_URL: https://${SITE_ADDRESS:-stax.team}
+    logging: *logs
+
+  backend:
+    image: ghcr.io/dougdaulton/stax-backend:${IMAGE_TAG:?set IMAGE_TAG to a git SHA}
+    environment:
+      APP_ENV: prod
+      AUTH_URL: https://${SITE_ADDRESS:-stax.team}
+    logging: *logs
+
+  frontend:
+    image: ghcr.io/dougdaulton/stax-frontend:${IMAGE_TAG:?set IMAGE_TAG to a git SHA}
+    networks:
+      - default
+      - edge
+    labels:
+      caddy: ${SITE_ADDRESS:-stax.team}
+      caddy.reverse_proxy: "{{upstreams 3000}}"
+    logging: *logs
+
+  # Nightly database dump into ./backups, keeping the newest 14.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-stax}
+      PGDATABASE: ${POSTGRES_DB:-stax}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-stax}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["sh", "/backup.sh"]
+    configs:
+      - source: backup_script
+        target: /backup.sh
+    logging: *logs
+
+configs:
+  backup_script:
+    content: |
+      while true; do
+        ts=$$(date +%Y%m%d-%H%M%S)
+        pg_dump | gzip > "/backups/stax-$$ts.sql.gz"
+        ls -1t /backups/stax-*.sql.gz 2>/dev/null | tail -n +15 | xargs -r rm -f
+        sleep 86400
+      done
+
+networks:
+  edge:
+    external: true
+
+volumes:
+  pgdata:
+    name: ${PGDATA_VOLUME:-stax_pgdata}
