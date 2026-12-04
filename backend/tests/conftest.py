@@ -13,12 +13,29 @@ os.environ.setdefault("CONNECTIONS_MASTER_KEY", "dGVzdC1vbmx5LWNvbm5lY3Rpb25zLWt
 os.environ.setdefault("REGISTRY_HEALTH_INTERVAL_SECONDS", "0")
 os.environ.setdefault("I18N_OVERRIDES_REFRESH_SECONDS", "0")
 
-import pytest
-from alembic.config import Config
+import asyncio
+import contextlib
+from collections.abc import Iterator
 
-from alembic import command
+import pytest
+from sane_core.config import get_settings as sane_settings
+from sane_core.migrations import upgrade_database
+from sqlalchemy import text
+from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import create_async_engine
 
 BACKEND = Path(__file__).resolve().parents[1]
+
+needs_postgres = pytest.mark.skipif(
+    not os.environ.get("TEST_POSTGRES_URL"), reason="set TEST_POSTGRES_URL to run"
+)
+
+# The household's group (slug "stax", the STAX_GROUP default, so the app finds
+# it) and a second household, both rows in sane.tenants. Fixed ids keep the
+# tests' scopes plain constants.
+TENANT, PERSONA = "00000000-0000-7000-8000-000000000001", "default"
+OTHER_TENANT = "00000000-0000-7000-8000-000000000002"
+GROUPS = {TENANT: "stax", OTHER_TENANT: "elsewhere"}
 
 
 @pytest.fixture
@@ -26,40 +43,61 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
-def migrate(url: str, revision: str = "head") -> None:
-    cfg = Config(str(BACKEND / "alembic.ini"))
-    cfg.attributes["url"] = url
-    cfg.attributes["configure_logger"] = False
-    command.upgrade(cfg, revision)
+@contextlib.contextmanager
+def _database_url(url: str) -> Iterator[None]:
+    """Point Sane's settings (and Stax's) at ``url`` for the duration."""
+    before = os.environ.get("DATABASE_URL")
+    os.environ["DATABASE_URL"] = url
+    sane_settings.cache_clear()
+    try:
+        yield
+    finally:
+        if before is None:
+            os.environ.pop("DATABASE_URL", None)
+        else:
+            os.environ["DATABASE_URL"] = before
+        sane_settings.cache_clear()
 
 
-def _postgres_params() -> list:
-    params = [pytest.param("sqlite", id="sqlite")]
-    if os.environ.get("TEST_POSTGRES_URL"):
-        params.append(pytest.param("postgres", id="postgres"))
-    return params
+def migrate(url: str) -> None:
+    """The deploy step: Sane's track to head, then Stax's (sane_core.cli db upgrade)."""
+    with _database_url(url):
+        upgrade_database(BACKEND / "alembic.ini")
 
 
-@pytest.fixture(params=_postgres_params())
-def database_url(request, tmp_path) -> str:
-    """A freshly migrated database: SQLite always, Postgres when TEST_POSTGRES_URL is set."""
-    if request.param == "sqlite":
-        url = f"sqlite+aiosqlite:///{tmp_path / 'stax.db'}"
-    else:
-        url = _fresh_postgres(
-            os.environ["TEST_POSTGRES_URL"], "stax_test" + os.environ.get("TEST_DB_SUFFIX", "")
-        )
+def scratch_db_name(name: str) -> str:
+    """``name`` plus ``TEST_DB_SUFFIX``, so test runs can share one server."""
+    return name + os.environ.get("TEST_DB_SUFFIX", "")
+
+
+@pytest.fixture
+def database_url() -> str:
+    """A freshly migrated Postgres database with the two test groups (Sane has no SQLite)."""
+    base = os.environ.get("TEST_POSTGRES_URL")
+    if not base:
+        pytest.skip("set TEST_POSTGRES_URL to run")
+    url = fresh_postgres(base, scratch_db_name("stax_test"))
     migrate(url)
+    asyncio.run(_add_groups(url))
     return url
 
 
-def _fresh_postgres(base_url: str, name: str) -> str:
-    """Drop and recreate ``name`` on the server in ``base_url``; return its URL."""
-    import asyncio
+async def _add_groups(url: str) -> None:
+    engine = create_async_engine(url)
+    async with engine.begin() as conn:
+        for group_id, slug in GROUPS.items():
+            await conn.execute(
+                text(
+                    "INSERT INTO sane.tenants (id, slug, display_name, created_at, updated_at) "
+                    "VALUES (:id, :slug, :slug, now(), now())"
+                ),
+                {"id": group_id, "slug": slug},
+            )
+    await engine.dispose()
 
-    from sqlalchemy import text
-    from sqlalchemy.engine import make_url
-    from sqlalchemy.ext.asyncio import create_async_engine
+
+def fresh_postgres(base_url: str, name: str) -> str:
+    """Drop and recreate ``name`` on the server in ``base_url``; return its URL."""
 
     async def reset() -> None:
         engine = create_async_engine(base_url, isolation_level="AUTOCOMMIT")
@@ -73,8 +111,8 @@ def _fresh_postgres(base_url: str, name: str) -> str:
 
 
 # ---------------------------------------------------------------- API fixtures
-# Shared by every domain's tests: a real migrated database (SQLite, and Postgres
-# when TEST_POSTGRES_URL is set), a fixed clock, and people signed in by role.
+# Shared by every domain's tests: a real migrated Postgres database, a fixed
+# clock, and people signed in by role.
 
 import httpx  # noqa: E402
 
@@ -86,8 +124,6 @@ from app.api import create_app  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.domain.clock import FixedClock  # noqa: E402
 from app.domain.models import Scope  # noqa: E402
-
-TENANT, PERSONA = "local", "default"
 
 
 def make_settings(url: str, **kw) -> Settings:

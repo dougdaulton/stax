@@ -1,10 +1,12 @@
-"""ORM tables: the post-migration shape of the database (see alembic/versions).
+"""ORM tables in the ``stax`` schema (see alembic/versions).
 
-The tables and columns are the ones the Next.js app created with Drizzle, moved
-to Sane's conventions: varchar(36) ids, timezone-aware timestamps, plain-text
-enums with CHECK constraints, and ``tenant_id`` + ``persona_id`` on the rows a
-household owns. Identity (users, sessions, sign-in tokens) and instance
-settings sit above tenancy, as in Sane.
+The tables and columns are the ones the Next.js app created with Drizzle, on
+Sane's conventions and Sane's own mixins: UUIDv7 ``varchar(36)`` ids,
+timezone-aware timestamps, plain-text enums with CHECK constraints, and
+``tenant_id`` (a foreign key to the household's group in ``sane.tenants``) +
+``persona_id`` on the rows a household owns. Identity (users, sessions,
+sign-in tokens) and instance settings sit above tenancy, as in Sane; they stay
+Stax's own until sign-in moves onto Sane's.
 """
 
 from __future__ import annotations
@@ -13,7 +15,6 @@ import datetime as dt
 from typing import Any
 
 from sqlalchemy import (
-    JSON,
     Boolean,
     CheckConstraint,
     Date,
@@ -27,15 +28,21 @@ from sqlalchemy import (
     Time,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .base import Base, TenantScopedMixin, new_uuid, utcnow
+from .base import (
+    Base,
+    JSONDocument,
+    TenantScopedMixin,
+    TimestampMixin,
+    UUIDMixin,
+    utcnow,
+)
 
 TZ = DateTime(timezone=True)
 ID = String(36)
-# jsonb on Postgres (as Drizzle made it), JSON text on SQLite.
-Json = JSON().with_variant(JSONB(), "postgresql")
+# jsonb, as Drizzle made it (Sane's JSON document column).
+Json = JSONDocument
 
 
 def _enum(column: str, values: tuple[str, ...]) -> CheckConstraint:
@@ -45,10 +52,6 @@ def _enum(column: str, values: tuple[str, ...]) -> CheckConstraint:
 
 def _scope_index(table: str) -> Index:
     return Index(f"ix_{table}_tenant_id_persona_id", "tenant_id", "persona_id")
-
-
-def _id() -> Mapped[str]:
-    return mapped_column(ID, primary_key=True, default=new_uuid)
 
 
 def _created() -> Mapped[dt.datetime]:
@@ -85,7 +88,7 @@ MEDIA_ROLES = ("instruction", "proof")
 # ---------------------------------------------------------------- identity
 
 
-class UserRow(Base):
+class UserRow(Base, UUIDMixin):
     """People. Not tenant-scoped: like Sane's ``users``, identity sits above tenancy.
 
     ``role`` is the household role (admin, captain, member); in Sane it becomes
@@ -99,7 +102,6 @@ class UserRow(Base):
         _enum("notify_pref", NOTIFY_PREFS),
     )
 
-    id: Mapped[str] = _id()
     name: Mapped[str | None] = mapped_column(Text)
     email: Mapped[str | None] = mapped_column(Text, unique=True)
     # Set the first time the person signs in; None means "added but never signed in".
@@ -115,12 +117,11 @@ class UserRow(Base):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class SessionRow(Base):
+class SessionRow(Base, UUIDMixin):
     """Server-side sessions (Sane's model): only a SHA-256 of the token is stored."""
 
     __tablename__ = "auth_sessions"
 
-    id: Mapped[str] = _id()
     user_id: Mapped[str] = mapped_column(
         ID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
@@ -131,12 +132,11 @@ class SessionRow(Base):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class MagicLinkRow(Base):
+class MagicLinkRow(Base, UUIDMixin):
     """Single-use email sign-in tokens, stored hashed (Sane's model)."""
 
     __tablename__ = "magic_link_tokens"
 
-    id: Mapped[str] = _id()
     email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     expires_at: Mapped[dt.datetime] = mapped_column(TZ, nullable=False)
@@ -154,12 +154,11 @@ class SettingRow(Base):
     updated_at: Mapped[dt.datetime] = mapped_column(TZ, nullable=False, default=utcnow)
 
 
-class PushSubRow(Base):
+class PushSubRow(Base, UUIDMixin):
     """A browser's Web Push subscription. Belongs to a person, not a household."""
 
     __tablename__ = "push_subs"
 
-    id: Mapped[str] = _id()
     user_id: Mapped[str] = _fk("users.id", "CASCADE", nullable=False)
     endpoint: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     keys_p256dh: Mapped[str] = mapped_column(Text, nullable=False)
@@ -184,7 +183,7 @@ class GoogleSyncRow(Base):
 # ---------------------------------------------------------------- household
 
 
-class InviteRow(Base, TenantScopedMixin):
+class InviteRow(Base, UUIDMixin, TenantScopedMixin):
     """A pending invitation into the household, by email or by link token."""
 
     __tablename__ = "invites"
@@ -194,7 +193,6 @@ class InviteRow(Base, TenantScopedMixin):
         _scope_index("invites"),
     )
 
-    id: Mapped[str] = _id()
     email: Mapped[str | None] = mapped_column(Text)
     phone: Mapped[str | None] = mapped_column(Text)
     name: Mapped[str | None] = mapped_column(Text)
@@ -210,10 +208,9 @@ class InviteRow(Base, TenantScopedMixin):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class TeamRow(Base, TenantScopedMixin):
+class TeamRow(Base, UUIDMixin, TenantScopedMixin):
     __tablename__ = "teams"
 
-    id: Mapped[str] = _id()
     name: Mapped[str] = mapped_column(Text, nullable=False)
     # The built-in Family circle (chores, allowance).
     is_family: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -228,11 +225,10 @@ class TeamMemberRow(Base):
     user_id: Mapped[str] = _fk("users.id", "CASCADE", nullable=False)
 
 
-class ListRow(Base, TenantScopedMixin):
+class ListRow(Base, UUIDMixin, TenantScopedMixin):
     __tablename__ = "lists"
     __table_args__ = (_enum("type", LIST_TYPES), _scope_index("lists"))
 
-    id: Mapped[str] = _id()
     name: Mapped[str] = mapped_column(Text, nullable=False)
     type: Mapped[str] = mapped_column(String(20), nullable=False)
     owner_user_id: Mapped[str | None] = _fk("users.id", "CASCADE")
@@ -240,19 +236,18 @@ class ListRow(Base, TenantScopedMixin):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class TagRow(Base, TenantScopedMixin):
+class TagRow(Base, UUIDMixin, TenantScopedMixin):
     __tablename__ = "tags"
     __table_args__ = (
         UniqueConstraint("tenant_id", "persona_id", "name", name="uq_tags_scope_name"),
         _scope_index("tags"),
     )
 
-    id: Mapped[str] = _id()
     name: Mapped[str] = mapped_column(Text, nullable=False)
     color: Mapped[str] = mapped_column(Text, nullable=False, default="#6b7280")
 
 
-class ProjectRow(Base, TenantScopedMixin):
+class ProjectRow(Base, UUIDMixin, TimestampMixin, TenantScopedMixin):
     """A project (dependency-driven work) or a work day (a dated crew day)."""
 
     __tablename__ = "projects"
@@ -262,7 +257,6 @@ class ProjectRow(Base, TenantScopedMixin):
         _scope_index("projects"),
     )
 
-    id: Mapped[str] = _id()
     name: Mapped[str] = mapped_column(Text, nullable=False)
     type: Mapped[str] = mapped_column(String(20), nullable=False, default="project")
     notes: Mapped[str | None] = mapped_column(Text)
@@ -272,18 +266,15 @@ class ProjectRow(Base, TenantScopedMixin):
     start_time: Mapped[dt.time | None] = mapped_column(Time)
     end_time: Mapped[dt.time | None] = mapped_column(Time)
     gcal_event_id: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[dt.datetime] = _created()
-    updated_at: Mapped[dt.datetime] = mapped_column(TZ, nullable=False, default=utcnow)
 
 
-class ProjectMemberRow(Base):
+class ProjectMemberRow(Base, UUIDMixin):
     __tablename__ = "project_members"
     __table_args__ = (
         Index("project_members_project_user_uq", "project_id", "user_id", unique=True),
         Index("project_members_project_team_uq", "project_id", "team_id", unique=True),
     )
 
-    id: Mapped[str] = _id()
     project_id: Mapped[str] = _fk("projects.id", "CASCADE", nullable=False)
     user_id: Mapped[str | None] = _fk("users.id", "CASCADE")
     team_id: Mapped[str | None] = _fk("teams.id", "CASCADE")
@@ -306,7 +297,7 @@ class ProjectInviteRow(Base):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class TaskRow(Base, TenantScopedMixin):
+class TaskRow(Base, UUIDMixin, TimestampMixin, TenantScopedMixin):
     __tablename__ = "tasks"
     __table_args__ = (
         _enum("kind", TASK_KINDS),
@@ -316,7 +307,6 @@ class TaskRow(Base, TenantScopedMixin):
         _scope_index("tasks"),
     )
 
-    id: Mapped[str] = _id()
     list_id: Mapped[str] = _fk("lists.id", "CASCADE", nullable=False)
     title: Mapped[str] = mapped_column(Text, nullable=False)
     notes: Mapped[str | None] = mapped_column(Text)
@@ -349,16 +339,13 @@ class TaskRow(Base, TenantScopedMixin):
     verified_at: Mapped[dt.datetime | None] = mapped_column(TZ)
     deleted_at: Mapped[dt.datetime | None] = mapped_column(TZ)
     created_by: Mapped[str] = _fk("users.id", nullable=False)
-    created_at: Mapped[dt.datetime] = _created()
-    updated_at: Mapped[dt.datetime] = mapped_column(TZ, nullable=False, default=utcnow)
 
 
-class TaskOccurrenceRow(Base, TenantScopedMixin):
+class TaskOccurrenceRow(Base, UUIDMixin, TenantScopedMixin):
     """One completed instance of a recurring task (for the patterns view)."""
 
     __tablename__ = "task_occurrences"
 
-    id: Mapped[str] = _id()
     series_id: Mapped[str] = mapped_column(ID, nullable=False)
     task_id: Mapped[str] = _fk("tasks.id", "CASCADE", nullable=False)
     due_date: Mapped[dt.date] = mapped_column(Date, nullable=False)
@@ -385,7 +372,7 @@ class TaskDependencyRow(Base):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class TaskMediaRow(Base, TenantScopedMixin):
+class TaskMediaRow(Base, UUIDMixin, TenantScopedMixin):
     __tablename__ = "task_media"
     __table_args__ = (
         _enum("kind", MEDIA_KINDS),
@@ -393,7 +380,6 @@ class TaskMediaRow(Base, TenantScopedMixin):
         _scope_index("task_media"),
     )
 
-    id: Mapped[str] = _id()
     task_id: Mapped[str] = _fk("tasks.id", "CASCADE", nullable=False)
     uploader_id: Mapped[str] = _fk("users.id", nullable=False)
     kind: Mapped[str] = mapped_column(String(20), nullable=False)
@@ -406,10 +392,9 @@ class TaskMediaRow(Base, TenantScopedMixin):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class TaskCommentRow(Base, TenantScopedMixin):
+class TaskCommentRow(Base, UUIDMixin, TenantScopedMixin):
     __tablename__ = "task_comments"
 
-    id: Mapped[str] = _id()
     task_id: Mapped[str] = _fk("tasks.id", "CASCADE", nullable=False)
     author_id: Mapped[str] = _fk("users.id", nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
@@ -428,7 +413,7 @@ class SyncMapRow(Base):
     google_task_id: Mapped[str] = mapped_column(Text, nullable=False)
 
 
-class PaymentRow(Base, TenantScopedMixin):
+class PaymentRow(Base, UUIDMixin, TenantScopedMixin):
     __tablename__ = "payments"
     __table_args__ = (
         _enum("method", PAYMENT_METHODS),
@@ -436,7 +421,6 @@ class PaymentRow(Base, TenantScopedMixin):
         _scope_index("payments"),
     )
 
-    id: Mapped[str] = _id()
     payer_id: Mapped[str] = _fk("users.id", nullable=False)
     payee_id: Mapped[str] = _fk("users.id", nullable=False)
     amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -449,7 +433,7 @@ class PaymentRow(Base, TenantScopedMixin):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class DaySheetRow(Base, TenantScopedMixin):
+class DaySheetRow(Base, UUIDMixin, TenantScopedMixin):
     __tablename__ = "day_sheets"
     __table_args__ = (
         _enum("status", DAY_SHEET_STATUSES),
@@ -458,7 +442,6 @@ class DaySheetRow(Base, TenantScopedMixin):
         _scope_index("day_sheets"),
     )
 
-    id: Mapped[str] = _id()
     user_id: Mapped[str] = _fk("users.id", "CASCADE", nullable=False)
     date: Mapped[dt.date] = mapped_column(Date, nullable=False)
     task_ids: Mapped[list[str]] = mapped_column(Json, nullable=False, default=list)
@@ -469,13 +452,12 @@ class DaySheetRow(Base, TenantScopedMixin):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class WorkBlockRow(Base, TenantScopedMixin):
+class WorkBlockRow(Base, UUIDMixin, TenantScopedMixin):
     """Legacy scheduled blocks (superseded by work-day projects; kept for history)."""
 
     __tablename__ = "work_blocks"
     __table_args__ = (_enum("status", WORK_BLOCK_STATUSES), _scope_index("work_blocks"))
 
-    id: Mapped[str] = _id()
     owner_id: Mapped[str] = _fk("users.id", nullable=False)
     assignee_user_id: Mapped[str | None] = _fk("users.id")
     assignee_team_id: Mapped[str | None] = _fk("teams.id")
@@ -507,11 +489,10 @@ class WorkDayInviteRow(Base):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class PoolClaimRow(Base, TenantScopedMixin):
+class PoolClaimRow(Base, UUIDMixin, TenantScopedMixin):
     __tablename__ = "pool_claims"
     __table_args__ = (_enum("status", CLAIM_STATUSES), _scope_index("pool_claims"))
 
-    id: Mapped[str] = _id()
     claimer_user_id: Mapped[str] = _fk("users.id", "CASCADE", nullable=False)
     task_ids: Mapped[list[str]] = mapped_column(Json, nullable=False, default=list)
     message: Mapped[str | None] = mapped_column(Text)
@@ -521,11 +502,10 @@ class PoolClaimRow(Base, TenantScopedMixin):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class RoadmapItemRow(Base, TenantScopedMixin):
+class RoadmapItemRow(Base, UUIDMixin, TenantScopedMixin):
     __tablename__ = "roadmap_items"
     __table_args__ = (_enum("status", ROADMAP_STATUSES), _scope_index("roadmap_items"))
 
-    id: Mapped[str] = _id()
     title: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="proposed")
@@ -542,22 +522,18 @@ class RoadmapVoteRow(Base):
     vote: Mapped[int] = mapped_column(Integer, nullable=False)  # +1 or -1
 
 
-class AiConversationRow(Base, TenantScopedMixin):
+class AiConversationRow(Base, UUIDMixin, TimestampMixin, TenantScopedMixin):
     __tablename__ = "ai_conversations"
 
-    id: Mapped[str] = _id()
     owner_user_id: Mapped[str] = _fk("users.id", "CASCADE", nullable=False)
     title: Mapped[str] = mapped_column(Text, nullable=False, default="New chat")
     archived_at: Mapped[dt.datetime | None] = mapped_column(TZ)
-    created_at: Mapped[dt.datetime] = _created()
-    updated_at: Mapped[dt.datetime] = mapped_column(TZ, nullable=False, default=utcnow)
 
 
-class AiMessageRow(Base):
+class AiMessageRow(Base, UUIDMixin):
     __tablename__ = "ai_messages"
     __table_args__ = (_enum("role", AI_MESSAGE_ROLES),)
 
-    id: Mapped[str] = _id()
     conversation_id: Mapped[str] = _fk("ai_conversations.id", "CASCADE", nullable=False)
     role: Mapped[str] = mapped_column(String(20), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False, default="")
@@ -566,10 +542,9 @@ class AiMessageRow(Base):
     created_at: Mapped[dt.datetime] = _created()
 
 
-class AuditLogRow(Base, TenantScopedMixin):
+class AuditLogRow(Base, UUIDMixin, TenantScopedMixin):
     __tablename__ = "audit_log"
 
-    id: Mapped[str] = _id()
     actor_id: Mapped[str | None] = _fk("users.id")
     action: Mapped[str] = mapped_column(Text, nullable=False)
     entity: Mapped[str] = mapped_column(Text, nullable=False)

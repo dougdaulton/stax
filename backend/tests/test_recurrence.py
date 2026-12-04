@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import asyncio
 from datetime import date, timedelta
 
 import pytest
-from sqlalchemy import select, text
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy import select
 
-from app.adapters.sql.tables import ListRow, ProjectRow, TaskOccurrenceRow, TaskRow, UserRow
+from app.adapters.sql.tables import ProjectRow, TaskOccurrenceRow, TaskRow, UserRow
 
-from .conftest import PERSONA, TENANT, migrate, tx
+from .conftest import PERSONA, TENANT, tx
 from .crew_helpers import clear_sent, make_team, sent, tasks_where
 
 pytestmark = pytest.mark.anyio
@@ -201,70 +199,3 @@ async def test_deactivated_assignee_leaves_the_next_unassigned(app, admin, house
     await status(a, first, "done")
     _, nxt = await series(app, first)
     assert (nxt.status, nxt.assigned_to_user_id) == ("backlog", None)
-
-
-# ---------------------------------------------------------------- migration 0002
-
-
-def test_migration_unlinks_old_spawns_but_keeps_copies(database_url, tmp_path):
-    """Rows spawned before 0002 lose their source_task_id; assignment copies keep it."""
-    url = database_url
-
-    async def go() -> dict[str, str | None]:
-        engine = create_async_engine(url)
-        # Back to 0001 (no-op downgrade of 0002), load old-style rows, then upgrade again.
-        async with engine.begin() as conn:
-            await conn.execute(text("UPDATE alembic_version SET version_num = '0001'"))
-        make = async_sessionmaker(engine)
-        async with make() as s, s.begin():
-            scope = {"tenant_id": TENANT, "persona_id": PERSONA}
-            boss = UserRow(name="Boss", email="b@example.com", role="admin")
-            kid = UserRow(name="Kid", email="k@example.com")
-            s.add_all([boss, kid])
-            await s.flush()
-            master = ListRow(name="Master", type="master", owner_user_id=boss.id, **scope)
-            mine = ListRow(name="My Jobs", type="personal", owner_user_id=kid.id, **scope)
-            s.add_all([master, mine])
-            await s.flush()
-
-            def task(id_: str, list_id: str, **cols) -> TaskRow:
-                return TaskRow(
-                    id=id_,
-                    list_id=list_id,
-                    title=id_,
-                    created_by=boss.id,
-                    photo_urls=[],
-                    **scope,
-                    **cols,
-                )
-
-            s.add_all(
-                [
-                    task("a", master.id, recurrence_rule="weekly", series_id="a", status="done"),
-                    task(
-                        "b", master.id, recurrence_rule="weekly", series_id="a", source_task_id="a"
-                    ),
-                    task("old", master.id, recurrence_rule="daily", status="done"),
-                    task("old-next", master.id, recurrence_rule="daily", source_task_id="old"),
-                    task("copy", mine.id, source_task_id="b", assigned_to_user_id=kid.id),
-                ]
-            )
-        await engine.dispose()
-
-    asyncio.run(go())
-    migrate(url)
-
-    async def links() -> dict[str, str | None]:
-        engine = create_async_engine(url)
-        async with engine.connect() as conn:
-            rows = (await conn.execute(text("SELECT id, source_task_id FROM tasks"))).all()
-        await engine.dispose()
-        return dict(rows)
-
-    assert asyncio.run(links()) == {
-        "a": None,
-        "b": None,
-        "old": None,
-        "old-next": None,
-        "copy": "b",
-    }

@@ -18,15 +18,16 @@ app/
     sql/         SQLAlchemy repositories, sessions, magic links, demo seed
     standalone/  Resend mail, web push, BlueBubbles, weather, Anthropic
   api/         FastAPI: /api/v1 routers, error envelope, dependencies
-alembic/       migrations (0001 adopts the old Drizzle tables into Sane's shape)
-tests/         tests against a real migrated SQLite and Postgres database
+alembic/       Stax's migration track, in the stax schema (Sane's track runs first)
+tests/         tests against a real migrated Postgres database
 ```
 
 ## Run
 
 ```bash
 uv sync
-uv run alembic upgrade head         # needs DATABASE_URL (../scripts/dev.sh does all of this)
+uv run python -m sane_core.cli db upgrade   # Sane's tables, then Stax's; needs DATABASE_URL
+                                            # (../scripts/dev.sh does all of this)
 uv run uvicorn app.main:create_app --factory --port 8000
 ```
 
@@ -36,7 +37,9 @@ API docs: http://localhost:8000/api/v1/docs
 
 ```bash
 uv run ruff format --check . && uv run ruff check .
-uv run pytest -q                                   # SQLite
+# The database tests need Postgres (Sane has no SQLite); without
+# TEST_POSTGRES_URL they're skipped. TEST_DB_SUFFIX names the scratch databases
+# apart when several runs share one server.
 TEST_POSTGRES_URL=postgresql+asyncpg://postgres@localhost:5433/postgres uv run pytest -q
 ```
 
