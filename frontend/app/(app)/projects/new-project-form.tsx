@@ -39,6 +39,7 @@ export function NewProjectForm() {
         disabled={pending}
       />
       <select
+        aria-label="Project type"
         value={type}
         onChange={(e) => setType(e.target.value as "project" | "workday")}
         className="rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none"

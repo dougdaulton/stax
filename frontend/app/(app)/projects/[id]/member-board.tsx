@@ -50,7 +50,7 @@ function MyTaskCheckbox({ copy }: { copy: MyCopy }) {
       }
       className={
         checked
-          ? "relative mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border border-green-500 bg-green-500 text-xs font-bold text-white before:absolute before:-inset-2 before:content-[''] disabled:opacity-70"
+          ? "relative mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border border-green-700 bg-green-700 text-xs font-bold text-white before:absolute before:-inset-2 before:content-[''] disabled:opacity-70"
           : "relative mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-white text-xs text-transparent hover:border-brand-500 before:absolute before:-inset-2 before:content-[''] disabled:opacity-60"
       }
     >

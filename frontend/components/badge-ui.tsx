@@ -16,7 +16,7 @@ export type BadgeTone =
 
 const TONES: Record<BadgeTone, string> = {
   neutral: "bg-gray-100 text-gray-700",
-  muted: "bg-gray-100 text-gray-500",
+  muted: "bg-gray-100 text-gray-600",
   brand: "bg-brand-50 text-brand-700",
   green: "bg-green-50 text-green-700",
   amber: "bg-amber-50 text-amber-700",

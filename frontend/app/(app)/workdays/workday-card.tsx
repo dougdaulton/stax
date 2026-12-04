@@ -58,7 +58,7 @@ function InviteRow({ invite }: { invite: WorkDayInviteDTO }) {
         Suggests {format(parseISO(invite.counterDate), "EEE MMM d")}
       </span>
     ) : (
-      <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-500">
+      <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">
         Invited
       </span>
     );
@@ -170,7 +170,7 @@ export function WorkdayCard({ day }: { day: WorkDayDTO }) {
             Cancelled
           </span>
         ) : completed ? (
-          <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-500">
+          <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">
             Completed
           </span>
         ) : allOut ? (
@@ -225,6 +225,7 @@ export function WorkdayCard({ day }: { day: WorkDayDTO }) {
           <div className="mt-2 flex items-center gap-2">
             <input
               type="date"
+              aria-label="New date"
               value={newDate}
               min={todayStr()}
               onChange={(e) => setNewDate(e.target.value)}

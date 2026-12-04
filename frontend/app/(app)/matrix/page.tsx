@@ -120,7 +120,7 @@ export default async function MatrixPage({
                 {q.label}
               </h2>
               {tasks.length === 0 ? (
-                <p className="text-xs text-gray-400">Nothing here.</p>
+                <p className="text-xs text-gray-500">Nothing here.</p>
               ) : (
                 <ul className="space-y-2">
                   {tasks.map((task) => (

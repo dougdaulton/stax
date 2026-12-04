@@ -60,6 +60,8 @@ packages = ["app"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+#  is the tenant isolation suite (CI job "Tenant isolation").
+markers = ["isolation: tenant isolation probes, run on their own in CI"]
 filterwarnings = ["ignore::DeprecationWarning:authlib.*"]
 
 [tool.ruff]

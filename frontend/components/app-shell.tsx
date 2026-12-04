@@ -72,7 +72,7 @@ function NavLink({
         <span className="relative text-lg leading-none">
           <span aria-hidden="true">{item.icon}</span>
           {n > 0 ? (
-            <span className="absolute -right-3 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+            <span className="absolute -right-3 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-none text-white">
               {n > 99 ? "99+" : n}
             </span>
           ) : null}
