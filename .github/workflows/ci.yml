@@ -1,0 +1,146 @@
+# CI per the Sane App Dev Standard (section 7). The standard moves the shared
+# workflow into the public tortu-ai/sane-ci repo, because a public repo can't
+# call one in the private tortu-ai/sane. Until sane-ci exists, the same jobs are
+# written out here; swap this file for the 10-line caller once it does.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1" # weekly dependency audit, Mondays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APPS: "."
+  UV_VERSION: "0.11.32"
+  NODE_VERSION: "24"
+
+jobs:
+  guard:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/scripts/guard.py $APPS
+      - name: Secrets switch tests
+        run: python3 -m unittest discover -s scripts/secrets -v
+
+  backend:
+    needs: guard
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: stax
+          POSTGRES_PASSWORD: stax
+          POSTGRES_DB: stax
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U stax" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      TEST_POSTGRES_URL: postgresql+asyncpg://stax:stax@localhost:5432/stax
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      # SQLite and Postgres; includes alembic upgrade + check on both.
+      - run: uv run pytest
+      - name: alembic upgrade head + check on an empty Postgres
+        env:
+          DATABASE_URL: postgresql+asyncpg://stax:stax@localhost:5432/stax
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+
+  frontend:
+    needs: guard
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      # Build first: it writes next-env.d.ts, which the type-check needs.
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked
+        working-directory: backend
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Browser smoke tests (demo mode)
+        run: pnpm test:e2e
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 14
+
+  images:
+    needs: guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: deploy/Dockerfile.backend
+          push: false
+      - name: Screens image
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          file: deploy/Dockerfile.frontend
+          push: false
+
+  audit:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: pip-audit
+        working-directory: backend
+        run: |
+          uv export --locked --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit --strict -r "$RUNNER_TEMP/requirements.txt"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: corepack enable
+      - name: pnpm audit
+        working-directory: frontend
+        run: pnpm audit --prod

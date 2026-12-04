@@ -1,0 +1,25 @@
+# demo.stax.team behind the shared Caddy, once the server has it (until then,
+# compose.demo-traefik.yml). From this folder, with the demo's own AUTH_SECRET
+# exported (not production's; see README.md here):
+#   docker compose -f compose.yml -f compose.demo.yml -f compose.demo-edge.yml up -d
+# Its own project, database and volumes, so it never touches production.
+
+services:
+  migrate:
+    environment:
+      AUTH_URL: https://${DEMO_SITE_ADDRESS:-demo.stax.team}
+  backend:
+    environment:
+      AUTH_URL: https://${DEMO_SITE_ADDRESS:-demo.stax.team}
+  frontend:
+    ports: !reset []
+    networks:
+      - default
+      - edge
+    labels:
+      caddy: ${DEMO_SITE_ADDRESS:-demo.stax.team}
+      caddy.reverse_proxy: "{{upstreams 3000}}"
+
+networks:
+  edge:
+    external: true

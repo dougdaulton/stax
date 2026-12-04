@@ -1,0 +1,23 @@
+# Local development: Postgres only. The backend and screens run natively for fast
+# reload; ../scripts/dev.sh starts this, then both apps.
+name: stax-dev
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: stax
+      POSTGRES_PASSWORD: stax
+      POSTGRES_DB: stax
+    ports:
+      - "127.0.0.1:${STAX_DEV_DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata-dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stax -d stax"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  pgdata-dev:

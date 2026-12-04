@@ -1,0 +1,27 @@
+# Demo mode: a fictional household, demo logins (demo / demo, or one tap per
+# crew member). Needs no secrets.
+#
+# On your machine (then open http://localhost:3000):
+#   docker compose -f compose.yml -f compose.demo.yml up --build
+#
+# demo.stax.team also adds compose.demo-traefik.yml (today) or
+# compose.demo-edge.yml (once the server runs the shared Caddy); see README.md.
+# Never point it at the production database or set DEMO=1 in production.
+
+name: stax-demo
+
+services:
+  migrate:
+    environment:
+      DEMO: "1"
+  backend:
+    environment:
+      DEMO: "1"
+    volumes: !override
+      - uploads-demo:/app/uploads
+  frontend:
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-3000}:3000"
+
+volumes:
+  uploads-demo:
