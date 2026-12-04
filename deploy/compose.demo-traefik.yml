@@ -11,6 +11,8 @@ services:
   backend:
     environment:
       AUTH_URL: https://${DEMO_SITE_ADDRESS:-demo.stax.team}
+      ALLOWED_ORIGINS: https://${DEMO_SITE_ADDRESS:-demo.stax.team}
+      APP_BASE_URL: https://${DEMO_SITE_ADDRESS:-demo.stax.team}
   frontend:
     ports: !reset []
     networks:

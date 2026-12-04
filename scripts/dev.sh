@@ -21,6 +21,11 @@ if [ -f "$root/.env" ]; then
 else
   echo "dev.sh: no .env (copy .env.example), so starting in demo mode."
   export DEMO=1
+  # sane-core's own keys: throwaway values, new each run (demo mode stores nothing
+  # they'd need to read back).
+  SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
+  CONNECTIONS_MASTER_KEY="$(python3 -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
+  export SECRET_KEY CONNECTIONS_MASTER_KEY
 fi
 
 trap 'kill 0' EXIT

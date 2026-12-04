@@ -2,10 +2,18 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Browser smoke tests against demo mode: demo logins and the
 // fictional Rivera household, so they need no secrets and no live feeds.
-// Starts the API (on SQLite unless E2E_DATABASE_URL is set) and the built screens.
+// Starts the API and the built screens. sane-core runs only on Postgres: the
+// default is the dev database (scripts/dev.sh starts it); E2E_DATABASE_URL
+// points it elsewhere (CI uses its own service).
 // Run `pnpm build` first; CI does.
-const DB = process.env.E2E_DATABASE_URL ?? "sqlite+aiosqlite:///./e2e.db";
-const backendEnv = `DEMO=1 DATABASE_URL='${DB}' AUTH_URL=http://localhost:3000`;
+const DB =
+  process.env.E2E_DATABASE_URL ?? "postgresql+asyncpg://stax:stax@localhost:5432/stax";
+// The sane-core keys are throwaway values for this local run only.
+const saneEnv =
+  "SECRET_KEY=e2e-only-secret-key-0000000000000000000000000000 " +
+  "CONNECTIONS_MASTER_KEY=ZTJlLW9ubHktY29ubmVjdGlvbnMta2V5LTAwMDAwMDA= " +
+  "REGISTRY_HEALTH_INTERVAL_SECONDS=0 I18N_OVERRIDES_REFRESH_SECONDS=0";
+const backendEnv = `DEMO=1 DATABASE_URL='${DB}' AUTH_URL=http://localhost:3000 ${saneEnv}`;
 
 export default defineConfig({
   testDir: "./e2e",
