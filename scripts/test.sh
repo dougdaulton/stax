@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Runs what CI runs, locally. Backend: ruff, pytest (SQLite always; Postgres too
-# when TEST_POSTGRES_URL is set or --postgres starts the dev database), which
-# includes the alembic upgrade + check tests. Screens: build, types, lint, unit
-# tests. Plus the secrets switch's own tests.
+# Runs what CI runs, locally. Backend: ruff, pytest (the database tests need
+# Postgres: set TEST_POSTGRES_URL, or --postgres starts the dev database; without
+# it they're skipped), which includes the migration + alembic check tests.
+# Screens: build, types, lint, unit tests. Plus the secrets switch's own tests.
 # Add --e2e to run the browser smoke tests against demo mode.
 set -euo pipefail
 

@@ -34,7 +34,7 @@ from app.domain.errors import Conflict
 from app.domain.models import Principal
 from app.domain.people import PeopleService
 
-from .conftest import PERSONA, TENANT, Household, client, make_settings, tx
+from .conftest import OTHER_TENANT, PERSONA, TENANT, Household, client, make_settings, tx
 
 pytestmark = pytest.mark.anyio
 
@@ -316,7 +316,7 @@ async def test_teams_members_and_assignees(app, household):
 
 async def test_teams_are_tenant_scoped(app, household):
     _, c = await _admin(household)
-    elsewhere = await _team(app, "Elsewhere", scope_tenant="other")
+    elsewhere = await _team(app, "Elsewhere", scope_tenant=OTHER_TENANT)
     assert (await c.get("/api/v1/teams")).json() == []
     assert (await c.get(f"/api/v1/teams/{elsewhere}/members")).status_code == 404
     assert (await c.delete(f"/api/v1/teams/{elsewhere}")).status_code == 404
@@ -565,7 +565,7 @@ async def test_invites_from_another_tenant_are_invisible(app, household):
             token="t-elsewhere",
             invited_by=admin,
             expires_at=app.state.container.clock.now() + timedelta(days=7),
-            tenant_id="other",
+            tenant_id=OTHER_TENANT,
             persona_id=PERSONA,
         )
         s.add(row)
@@ -647,7 +647,7 @@ async def test_badge_counts(app, household):
                 status="assigned",
                 assigned_to_user_id=worker,
                 source_task_id=src,
-                tenant_id="other",
+                tenant_id=OTHER_TENANT,
                 persona_id=PERSONA,
             )
         )
