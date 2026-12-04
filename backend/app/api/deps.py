@@ -94,14 +94,15 @@ async def assistant_user(user: CurrentUser) -> Principal:
 AssistantUser = Annotated[Principal, Depends(assistant_user)]
 
 
-def tenant_scope(c: ContainerDep, user: CurrentUser) -> Scope:
-    """Standalone: the whole household lives in one tenant + persona (Sane's local/default).
+async def tenant_scope(c: ContainerDep, user: CurrentUser) -> Scope:
+    """Standalone: the whole household lives in Stax's one group, under one persona.
 
-    Under Sane this comes from ``sane_core.tenancy.get_tenant_scope`` instead.
+    The group is a real ``sane.tenants`` row. Once people are Sane users with
+    memberships, this comes from ``sane_core.tenancy.get_tenant_scope`` instead.
     """
     return Scope(
         user_id=user.id,
-        tenant_id=c.settings.stax_tenant_id,
+        tenant_id=await c.group_id(),
         persona_id=c.settings.stax_persona_id,
     )
 

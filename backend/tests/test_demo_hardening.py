@@ -143,7 +143,7 @@ def test_reset_time_setting():
     assert parse_reset_at("") is None
     for bad in ("4am", "24:00", "4:00"):
         with pytest.raises(ValidationError):
-            make_settings("sqlite+aiosqlite://", demo_reset_at=bad)
+            make_settings("postgresql+asyncpg://stax@localhost/never", demo_reset_at=bad)
 
 
 async def test_nightly_loop_waits_then_resets_and_survives_a_failure():
