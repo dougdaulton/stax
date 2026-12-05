@@ -44,9 +44,9 @@ Open http://localhost:3000. No accounts, keys or 1Password needed.
 
 ## demo.stax.team
 
-The hosted demo runs on Rivendell from the same GHCR images as production, with
+The hosted demo runs on the server from the same GHCR images as production, with
 its own `AUTH_SECRET` (an https cookie needs a real one). The exact steps are
-in [`deploy/README.md`](deploy/README.md), step 8. While Rivendell runs Traefik
+in [`deploy/README.md`](deploy/README.md), step 8. While the server runs Traefik
 the demo uses `compose.demo-traefik.yml`; once it moves to the shared Caddy,
 `compose.demo-edge.yml` takes its place.
 

@@ -4,6 +4,7 @@ version = "0.3.0"
 description = "Stax backend: household task, crew and allowance API (Python core, FastAPI adapter)."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
 dependencies = [
     # The substrate pin. Bump it together with the tag in [tool.uv.sources]
     # and sane_core_version in [tool.sane]; sane-cli never bumps it.

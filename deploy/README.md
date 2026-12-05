@@ -1,4 +1,4 @@
-# Deploying Stax to Rivendell
+# Deploying Stax to the server
 
 Stax deploys by hand (Sane App Dev Standard, section 8: the shared deploy
 workflow comes once the app needs it). These are the same steps that workflow

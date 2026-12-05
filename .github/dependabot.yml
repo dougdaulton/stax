@@ -1,0 +1,36 @@
+# Dependabot: security updates only.
+#
+# Version updates are off: open-pull-requests-limit 0 stops Dependabot opening
+# routine version-bump pull requests (GitHub's documented way to switch them
+# off). Security updates still open pull requests, because that limit doesn't
+# apply to them; they need "Dependabot security updates" switched on in the
+# repository's Code security settings. The schedule is required by the file
+# format and does nothing while the limit is 0.
+#
+# Note: pull requests from Dependabot get no repository secrets, so CI can't
+# install sane-core from the private Sane repo for them (docs/SANE.md).
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: "docker"
+    directory: "/deploy"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
