@@ -79,9 +79,7 @@ async def me(user: CurrentUser, scope: TenantScope, s: DbSession, c: ContainerDe
     """The signed-in person. 401 signed out; 403 ``not_a_member`` not in the household."""
     out = Me.model_validate(user)
     out.family = await is_family_member(s, scope, user)
-    out.assistant_enabled = user.can_use_assistant and await assistant_configured(
-        s, c.settings.anthropic_api_key
-    )
+    out.assistant_enabled = user.can_use_assistant and await assistant_configured(s)
     return out
 
 

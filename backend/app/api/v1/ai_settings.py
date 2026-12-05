@@ -9,11 +9,19 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
+from ...adapters.sql.connections import SqlAnthropicKey
 from ...adapters.sql.instance_settings import SqlSettingsStore
 from ...domain.ai_settings import AiConfig
 from ...domain.errors import Forbidden
-from ...domain.secrets import SecretBox
-from ..deps import Audit, ClockDep, ContainerDep, CurrentUser, DbSession, TenantScope
+from ..deps import (
+    Audit,
+    ClockDep,
+    ContainerDep,
+    CurrentUser,
+    DbSession,
+    SignedInAccount,
+    TenantScope,
+)
 from ..schemas import ApiModel, Ok
 
 router = APIRouter(tags=["settings"])
@@ -23,13 +31,14 @@ router = APIRouter(tags=["settings"])
 DEMO_NO_KEYS = "The demo's assistant is a script and doesn't use a key"
 
 
-def ai_config(c: ContainerDep, s: DbSession, clock: ClockDep, audit: Audit) -> AiConfig:
-    st = c.settings
+def ai_config(
+    c: ContainerDep, s: DbSession, clock: ClockDep, audit: Audit, account: SignedInAccount
+) -> AiConfig:
     return AiConfig(
         SqlSettingsStore(s),
-        SecretBox.from_env(st.encryption_key, st.auth_secret),
-        env_key=st.anthropic_api_key,
-        env_model=st.anthropic_model,
+        # The key is a Sane Connection; Sane's audit log names the admin's account.
+        SqlAnthropicKey(s, account),
+        env_model=c.settings.anthropic_model,
         clock=clock,
         audit=audit,
     )
@@ -39,7 +48,10 @@ AiConfigDep = Annotated[AiConfig, Depends(ai_config)]
 
 
 class AiStatusOut(ApiModel):
-    """Where the key comes from and the model. Never the key itself."""
+    """Whether there is a key (app, none), whether one can be stored, and the model.
+
+    Never the key itself.
+    """
 
     source: str
     model: str
@@ -62,7 +74,7 @@ async def ai_status(user: CurrentUser, cfg: AiConfigDep) -> AiStatusOut:
 
 @router.get("/settings/ai/configured", response_model=AiConfiguredOut)
 async def ai_configured(user: CurrentUser, cfg: AiConfigDep, c: ContainerDep) -> AiConfiguredOut:
-    """Whether the assistant is usable: a key (env, or a saved one that decrypts), or the demo."""
+    """Whether the assistant is usable: a saved key that decrypts, or the demo."""
     return AiConfiguredOut(configured=c.settings.demo or await cfg.configured())
 
 

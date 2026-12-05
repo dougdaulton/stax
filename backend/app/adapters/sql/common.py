@@ -10,7 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ...domain.models import Principal, Scope
 from .base import scoped
-from .tables import AuditLogRow, ListRow, SettingRow, TeamMemberRow, TeamRow, UserRow
+from .connections import anthropic_configured
+from .tables import AuditLogRow, ListRow, TeamMemberRow, TeamRow, UserRow
 
 MASTER_LIST_NAME = "Master List"
 PERSONAL_LIST_NAME = "My Jobs"
@@ -120,15 +121,9 @@ async def is_family_member(s: AsyncSession, scope: Scope, user: Principal) -> bo
     return found is not None
 
 
-ANTHROPIC_KEY_SETTING = "anthropic_api_key"
-
-
-async def assistant_configured(s: AsyncSession, env_key: str | None) -> bool:
-    """A key from the environment, or one saved (encrypted) on the Settings page."""
-    if env_key:
-        return True
-    row = await s.get(SettingRow, ANTHROPIC_KEY_SETTING)
-    return bool(row and row.value)
+async def assistant_configured(s: AsyncSession) -> bool:
+    """Whether the household has an Anthropic key (its Sane Connection)."""
+    return await anthropic_configured(s)
 
 
 async def ensure_team_list(s: AsyncSession, scope: Scope, team_id: str, team_name: str) -> str:

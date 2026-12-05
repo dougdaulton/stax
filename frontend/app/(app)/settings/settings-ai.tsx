@@ -27,7 +27,6 @@ export function AiKeySettings({ status }: Props) {
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const envManaged = status.source === "env";
   const savedInApp = status.source === "app";
 
   function onSave() {
@@ -66,8 +65,8 @@ export function AiKeySettings({ status }: Props) {
 
       {/* Status line */}
       <p className="mb-3 text-sm text-gray-600">
-        {envManaged || savedInApp
-          ? t.rich(envManaged ? "envManaged" : "savedInApp", {
+        {savedInApp
+          ? t.rich("savedInApp", {
               model: status.model,
               on: (chunks) => <span className="font-medium text-green-700">{chunks}</span>,
               code: (chunks) => <code className={codeCls}>{chunks}</code>,
@@ -77,11 +76,7 @@ export function AiKeySettings({ status }: Props) {
             })}
       </p>
 
-      {envManaged ? (
-        <p className="text-xs text-gray-500">
-          {t.rich("envNote", { code: (chunks) => <code className={codeCls}>{chunks}</code> })}
-        </p>
-      ) : !status.canStoreInApp ? (
+      {!status.canStoreInApp ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           {t.rich("needsEncryption", {
             code: (chunks) => <code className={warnCodeCls}>{chunks}</code>,

@@ -30,9 +30,11 @@ from sane_core.security.ratelimit import rate_limit
 from sqlalchemy import text
 
 from .. import __version__
+from ..adapters.sql.connections import seed_from_env
 from ..adapters.sql.demo_reset import nightly_resets, parse_reset_at, reset_demo
 from ..adapters.sql.demo_seed import seed_demo
 from ..config import Settings, get_settings
+from ..domain.secrets import SecretBox
 from ..roles import register_roles
 from .container import Container
 from .errors import install_error_handlers
@@ -74,6 +76,13 @@ def create_app(settings: Settings | None = None, **overrides: object) -> FastAPI
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         # Runs inside sane-core's lifespan (FastAPI merges a router's lifespan
         # into the app's).
+        if not settings.demo:
+            # The demo's assistant is a script and never holds a key.
+            await seed_from_env(
+                container.db,
+                settings.anthropic_api_key,
+                SecretBox.from_env(settings.encryption_key, settings.auth_secret),
+            )
         if settings.demo:
             async for s in container.db.session():
                 if await seed_demo(
