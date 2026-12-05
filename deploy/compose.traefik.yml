@@ -16,6 +16,16 @@ services:
       traefik.http.routers.stax.rule: Host(`${SITE_ADDRESS:-stax.team}`)
       traefik.http.routers.stax.tls.certresolver: myresolver
       traefik.http.services.stax.loadbalancer.server.port: "3000"
+      # www.stax.team answers only with a permanent redirect to the apex, path
+      # kept. Its own router, so Traefik gets it its own certificate.
+      traefik.http.routers.stax-www.entrypoints: websecure
+      traefik.http.routers.stax-www.rule: Host(`www.${SITE_ADDRESS:-stax.team}`)
+      traefik.http.routers.stax-www.tls.certresolver: myresolver
+      traefik.http.routers.stax-www.middlewares: stax-www-redirect
+      traefik.http.routers.stax-www.service: stax
+      traefik.http.middlewares.stax-www-redirect.redirectregex.regex: "^https?://www\\.([^/]+)(.*)"
+      traefik.http.middlewares.stax-www-redirect.redirectregex.replacement: "https://$${1}$${2}"
+      traefik.http.middlewares.stax-www-redirect.redirectregex.permanent: "true"
 
 networks:
   traefik:

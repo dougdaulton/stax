@@ -18,6 +18,13 @@ includes `compose.traefik.yml` (production) or `compose.demo-traefik.yml`
 (demo). When it moves to the shared Caddy, drop those files and use
 `compose.demo-edge.yml` for the demo.
 
+DNS (Cloudflare, DNS only, grey cloud): `stax.team` points at the server, and
+`www.stax.team` points at the same place (a CNAME to `stax.team` is fine).
+Both need to be there before production starts, or the certificate for the
+missing one fails; a proxied (orange cloud) `www` breaks the certificate
+check. `www.stax.team` answers with a permanent redirect to
+`https://stax.team`, path kept.
+
 > The old `.github/workflows/deploy.yml` (ssh in, `git pull`, rebuild on push to
 > `main`) is gone. Merging no longer deploys anything by itself.
 

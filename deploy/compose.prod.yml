@@ -60,6 +60,9 @@ services:
     labels:
       caddy: ${SITE_ADDRESS:-stax.team}
       caddy.reverse_proxy: "{{upstreams 3000}}"
+      # www.stax.team answers only with a permanent redirect to the apex.
+      caddy_1: www.${SITE_ADDRESS:-stax.team}
+      caddy_1.redir: "https://${SITE_ADDRESS:-stax.team}{uri} permanent"
     logging: *logs
 
   # Nightly database dump into ./backups, keeping the newest 14.
