@@ -33,6 +33,11 @@ services:
     environment:
       APP_ENV: prod
       AUTH_URL: https://${SITE_ADDRESS:-stax.team}
+      # compose.yml fills these from AUTH_URL at its own level, which this
+      # file can't change, so set them here too. APP_BASE_URL is where Google
+      # sends people back to and where emailed sign-in links point.
+      ALLOWED_ORIGINS: https://${SITE_ADDRESS:-stax.team}
+      APP_BASE_URL: https://${SITE_ADDRESS:-stax.team}
     logging: *logs
 
   backend:
@@ -40,6 +45,11 @@ services:
     environment:
       APP_ENV: prod
       AUTH_URL: https://${SITE_ADDRESS:-stax.team}
+      # compose.yml fills these from AUTH_URL at its own level, which this
+      # file can't change, so set them here too. APP_BASE_URL is where Google
+      # sends people back to and where emailed sign-in links point.
+      ALLOWED_ORIGINS: https://${SITE_ADDRESS:-stax.team}
+      APP_BASE_URL: https://${SITE_ADDRESS:-stax.team}
     logging: *logs
 
   frontend:
