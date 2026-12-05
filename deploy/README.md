@@ -40,6 +40,18 @@ database volume `poc_pgdata`. The demo ran from `/opt/stax/websites/demo` as
 project `stax-demo`. Use whatever names you see; the steps below say `poc-db-1`
 and so on.
 
+**If the old project is already called `stax`** (containers `stax-web-1`,
+`stax-db-1`), the new stack has the same project name, so `prod up` would
+replace the old `db` container, and the old volume may well be `stax_pgdata`.
+Production's new volume is `stax_sane_pgdata` for that reason, so the copy in
+step 7 never lands on the old data. And keep the old stack's compose file and
+`.env` for rollback, because the old containers can't simply be started again:
+
+```bash
+old=$(docker inspect stax-db-1 --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}')
+mkdir -p ~/stax-old && cp -a "$old"/*compose*.yml "$old"/.env ~/stax-old/ && chmod 600 ~/stax-old/.env
+```
+
 Note the old database's role and database name (the defaults were `stax` / `stax`):
 
 ```bash
@@ -47,11 +59,11 @@ docker exec poc-db-1 printenv POSTGRES_USER POSTGRES_DB
 docker inspect poc-db-1 --format '{{range .Mounts}}{{.Name}}{{end}}'
 ```
 
-And from the old `/opt/stax/websites/prime/poc/.env`, keep these values to hand
-for step 4: `AUTH_SECRET`, `POSTGRES_PASSWORD`, `OWNER_EMAIL`, `AUTH_GOOGLE_ID`,
-`AUTH_GOOGLE_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `ANTHROPIC_API_KEY`,
-`ENCRYPTION_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `STAX_LAT`,
-`STAX_LON`, `BLUEBUBBLES_*`, `SITE_ADDRESS`.
+The secrets the old app runs with (`AUTH_SECRET`, `POSTGRES_PASSWORD`,
+`OWNER_EMAIL`, the Google client and the rest) go into the 1Password item
+`stax-prod` for step 4, copied from the running containers and their env files.
+From the old `/opt/stax/websites/prime/poc/.env`, keep the settings that aren't
+secret to hand for step 5: `EMAIL_FROM`, `STAX_LAT`, `STAX_LON`, `SITE_ADDRESS`.
 
 ### 2. Back up the database and the photos
 
@@ -80,27 +92,33 @@ cp .env.example .env && chmod 600 .env
 
 In `.env` set `SECRETS_PROVIDER=1password`, `APP_ENV=prod` and `OP_VAULT=<vault
 ID>` (from `op vault list`), and leave every key empty. Each is fetched from
-1Password when a command starts, from these items:
+1Password when a command starts, from one item, `stax-prod`: each value is a
+field whose label is the key's name (`op://<vault ID>/stax-prod/SECRET_KEY`).
+Sections only group the fields:
 
-| Key | 1Password item (field) |
+| Section | Fields |
 |---|---|
-| `AUTH_SECRET` | `stax-prod-auth-secret` (credential) |
-| `OWNER_EMAIL` | `stax-prod-owner-email` (credential) |
-| `POSTGRES_PASSWORD` | `stax-prod-postgres` (password) |
-| `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | `stax-prod-google-oauth` (username / credential) |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | `stax-prod-vapid` (username / credential) |
-| `SECRET_KEY` | `stax-prod-secret-key` (credential): new, `python3 -c "import secrets; print(secrets.token_urlsafe(48))"` |
-| `CONNECTIONS_MASTER_KEY` | `stax-prod-connections-master-key` (credential): new, `python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"` |
-| optional: `RESEND_API_KEY`, `ANTHROPIC_API_KEY`, `ENCRYPTION_KEY`, `BLUEBUBBLES_URL`, `BLUEBUBBLES_PASSWORD`, `BLUEBUBBLES_GROUP_GUID` | `stax-prod-resend-api-key` and so on; skipped if the item doesn't exist |
+| SANE SECRETS | `SECRET_KEY`, `CONNECTIONS_MASTER_KEY`, `POSTGRES_PASSWORD`, `OWNER_EMAIL` |
+| GOOGLE | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` |
+| VAPID | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
+| BLUE BUBBLES | `BLUEBUBBLES_URL`, `BLUEBUBBLES_PASSWORD`, `BLUEBUBBLES_GROUP_GUID` |
+| OTHER KEYS | `AUTH_SECRET`, `RESEND_API_KEY`, `ANTHROPIC_API_KEY`, `ENCRYPTION_KEY`, ... |
 
-Use the old values from step 1:
+The four in SANE SECRETS are required: a command stops, naming the missing
+labels, without them. Every other field is optional: leave it out of the item
+and that feature is off.
 
-- `AUTH_SECRET` **must be the old one** (unless `ENCRYPTION_KEY` was set):
+- `AUTH_SECRET` is the old app's (and `ENCRYPTION_KEY`, only if that was set):
   an Anthropic key saved on the Settings page is encrypted with it. On first
   start the backend moves that key into its Sane Connection (or takes
   `ANTHROPIC_API_KEY`, if set), and from then on reads it only from there.
+  Without it the backend still starts, logs that the old key can't be read,
+  and an admin saves the key again on Settings.
 - `SECRET_KEY` and `CONNECTIONS_MASTER_KEY` are new (Sane's). Sane won't start
-  without them. `CONNECTIONS_MASTER_KEY` encrypts the Anthropic key: keep a copy
+  without them. Generate `SECRET_KEY` with
+  `python3 -c "import secrets; print(secrets.token_urlsafe(48))"` and
+  `CONNECTIONS_MASTER_KEY` with
+  `python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"`. `CONNECTIONS_MASTER_KEY` encrypts the Anthropic key: keep a copy
   in 1Password, because a new one means saving the key on Settings again.
 - `POSTGRES_PASSWORD` **must be the old database's password**: the copied
   volume keeps it.
@@ -121,7 +139,7 @@ Compose reads this file on its own; it's git-ignored. Use the values from step 1
 ```bash
 cat > deploy/.env <<'EOF'
 SITE_ADDRESS=stax.team
-PGDATA_VOLUME=stax_pgdata
+PGDATA_VOLUME=stax_sane_pgdata
 UPLOADS_PATH=/opt/stax/websites/prime/poc/uploads
 POSTGRES_USER=stax
 POSTGRES_DB=stax
@@ -134,8 +152,8 @@ EOF
 ```
 
 - `PGDATA_VOLUME` names the volume production's Postgres uses. Step 7 copies the
-  old data into `stax_pgdata` and leaves the old volume untouched, so you can
-  roll back.
+  old data into `stax_sane_pgdata` and leaves the old volume untouched, so you
+  can roll back. It must not be the old volume's name.
 - `UPLOADS_PATH` points the backend at the old app's photo folder, so every
   existing photo still opens. The backend runs as uid 1000, the same owner the
   old app used for that folder.
@@ -164,8 +182,9 @@ Downtime starts here and lasts a minute or two.
 ```bash
 cd /opt/stax/websites/prime/poc && docker compose -f docker-compose.traefik.yml stop   # or by name: docker stop poc-web-1 poc-backup-1 poc-db-1
 cd /opt/stax/deploy
-docker volume create stax_pgdata
-docker run --rm -v <old volume from step 1>:/from:ro -v stax_pgdata:/to alpine \
+test "<old volume from step 1>" != stax_sane_pgdata && ! docker volume inspect stax_sane_pgdata >/dev/null 2>&1 && echo ok   # stop unless ok
+docker volume create stax_sane_pgdata
+docker run --rm -v <old volume from step 1>:/from:ro -v stax_sane_pgdata:/to alpine \
   sh -c 'cp -a /from/. /to/'
 prod up -d db
 # The copy's old database becomes stax_legacy; production gets a new, empty one.
@@ -197,8 +216,10 @@ removed, until you're happy (see Rollback); drop `stax_legacy` then too.
 
 The demo uses the same images, its own project (`stax-demo`) and a fresh
 database that seeds itself with the fictional Rivera household. It needs its
-own `AUTH_SECRET`, not production's, so it doesn't go through the secrets
-wrapper.
+own Sane keys, never production's, from the 1Password item `stax-demo`
+(`SECRET_KEY` and `CONNECTIONS_MASTER_KEY`, made the same way as production's).
+Its database keeps the compose default password, so it doesn't go through the
+secrets wrapper.
 
 ```bash
 cd /opt/stax/websites/demo && docker compose -f docker-compose.demo.yml down   # the old demo, if its file is still there; else: docker rm -f stax-demo-web-1 stax-demo-db-1
@@ -206,17 +227,14 @@ cd /opt/stax/deploy
 demo() { docker compose -f compose.yml -f compose.demo.yml -f compose.demo-traefik.yml "$@"; }
 export BACKEND_IMAGE=ghcr.io/dougdaulton/stax-backend:$IMAGE_TAG
 export FRONTEND_IMAGE=ghcr.io/dougdaulton/stax-frontend:$IMAGE_TAG
-export AUTH_SECRET="$(op read "op://<vault ID>/stax-demo-auth-secret/credential")"
-export SECRET_KEY="$(op read "op://<vault ID>/stax-demo-secret-key/credential")"
-export CONNECTIONS_MASTER_KEY="$(op read "op://<vault ID>/stax-demo-connections-master-key/credential")"
+export SECRET_KEY="$(op read "op://<vault ID>/stax-demo/SECRET_KEY")"
+export CONNECTIONS_MASTER_KEY="$(op read "op://<vault ID>/stax-demo/CONNECTIONS_MASTER_KEY")"
 demo pull
 demo up -d --remove-orphans
-unset AUTH_SECRET SECRET_KEY CONNECTIONS_MASTER_KEY
+unset SECRET_KEY CONNECTIONS_MASTER_KEY
 ```
 
-Make the `stax-demo-auth-secret`, `stax-demo-secret-key` and
-`stax-demo-connections-master-key` items once, made the same way as
-production's but never the same values. The old
+The old
 demo volume (`stax-demo_pgdata_demo`) and `websites/demo/uploads-demo` are no
 longer used; delete them when you like.
 
@@ -247,9 +265,13 @@ step 2 dump and the uploads tarball for a while.
 ### Rollback (cutover)
 
 ```bash
-prod down                                    # no -v: keeps stax_pgdata
+prod down                                    # no -v: keeps stax_sane_pgdata
 docker start poc-db-1 poc-web-1 poc-backup-1
 ```
+
+If the old project was `stax` (step 1), its containers were replaced, so bring
+it back from the saved files instead:
+`docker compose -p stax --project-directory <old dir> --env-file ~/stax-old/.env -f ~/stax-old/<its compose file> up -d`.
 
 The old volume was never touched, so the old app comes back as it was. Changes
 made on the new app after the cutover aren't in it. (Photos uploaded after the

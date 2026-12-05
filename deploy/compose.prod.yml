@@ -86,4 +86,4 @@ networks:
 
 volumes:
   pgdata:
-    name: ${PGDATA_VOLUME:-stax_pgdata}
+    name: ${PGDATA_VOLUME:-stax_sane_pgdata}

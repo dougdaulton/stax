@@ -1,6 +1,6 @@
 # demo.stax.team behind the shared Caddy, once the server has it (until then,
-# compose.demo-traefik.yml). From this folder, with the demo's own AUTH_SECRET
-# exported (not production's; see README.md here):
+# compose.demo-traefik.yml). From this folder, with the demo's own SECRET_KEY
+# and CONNECTIONS_MASTER_KEY exported (not production's; see README.md here):
 #   docker compose -f compose.yml -f compose.demo.yml -f compose.demo-edge.yml up -d
 # Its own project, database and volumes, so it never touches production.
 
