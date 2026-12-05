@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // Browser smoke tests against demo mode (DEMO=1): the fictional Rivera
-// household, demo / demo for the admin and one button per crew member.
+// household, one button for the admin and one per crew member.
 
 async function enterAsAdmin(page: Page) {
   await page.goto("/login");
-  await page.getByRole("button", { name: "Enter as admin (demo / demo)" }).click();
+  await page.getByRole("button", { name: "Enter as admin" }).click();
   await expect(page).toHaveURL(/\/tasks$/);
   await expect(page.getByRole("heading", { level: 1, name: "Tasks" })).toBeVisible();
 }
@@ -39,8 +39,11 @@ test("a crew member enters as themselves and sees only their jobs", async ({ pag
 });
 
 test("the sign-in link page doesn't sign in until its button is pressed", async ({ page }) => {
-  await page.goto("/login/verify?token=not-a-real-token");
+  await page.goto("/auth/verify?token=not-a-real-token");
   await expect(page.getByRole("heading", { name: "Finish signing in" })).toBeVisible();
   await page.getByRole("button", { name: "Sign in to Stax" }).click();
-  await expect(page).toHaveURL(/\/login\?error=/);
+  // Next.js adds an empty route-announcer alert of its own, so pick ours by its text.
+  await expect(
+    page.getByRole("alert").filter({ hasText: "invalid or has expired" })
+  ).toBeVisible();
 });

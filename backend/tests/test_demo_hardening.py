@@ -69,7 +69,7 @@ async def _count(app, model, *where) -> int:
 
 async def _admin_client(app):
     c = client(app)
-    r = await c.post("/api/v1/auth/demo", data={"username": "demo", "password": "demo"})
+    r = await c.post("/api/v1/demo/enter")
     assert r.status_code == 303
     return c
 
@@ -105,7 +105,7 @@ async def test_reset_puts_the_demo_back(demo_app, tmp_path):
         assert new_admin != old_admin
         assert (await s.get(UserRow, new_admin)).name == "Dana Rivera"
     c = await _admin_client(demo_app)
-    assert (await c.get("/api/v1/auth/me")).json()["name"] == "Dana Rivera"
+    assert (await c.get("/api/v1/me")).json()["name"] == "Dana Rivera"
     await c.aclose()
 
 

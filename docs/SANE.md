@@ -10,8 +10,8 @@ The API is built by `sane_core.main.create_sane_app` (`backend/app/api/app.py`),
 pinned to sane-core 1.1.0a3 (`backend/pyproject.toml`: the dependency, the git
 tag in `[tool.uv.sources]` and `[tool.sane].sane_core_version`; bump all three
 together). Stax's own routers mount first through `extra_routers`, so its
-`/api/v1/health` and sign-in routes answer where Sane has the same path. Its
-users and sign-in stay its own until the next step moves them onto Sane's.
+`/api/v1/health` answers where Sane has the same path. Signing in is Sane's
+(below); Stax decides who in the household a signed-in account is.
 Sane runs only on Postgres, in dev, tests and the browser smoke tests too.
 
 ### Stax's tables and migrations
@@ -147,26 +147,41 @@ the API image; npm in the screens image), as Sane's own images do.
   `error_response`. Each error names its string (`stax.error.*`) in
   `backend/app/locales`, Stax's catalog on `sane_core.i18n`, so `message` comes
   in the request's language; see `docs/TRANSLATIONS.md`.
-- **Auth:** opaque `secrets.token_hex(32)` session token in an httpOnly
-  `sane_session` cookie, only its SHA-256 stored (`auth_sessions`); single-use
-  hashed magic-link tokens (`magic_link_tokens`). Google OAuth via Authlib.
+- **Sign-in:** Sane's. Google and Sane's emailed link (no passwords), Sane's
+  session in its httpOnly `sane_session` cookie, `/api/v1/auth/*` for
+  providers, the link, Google and sign-out. `backend/app/sane_env.py` fills
+  Sane's settings from Stax's names (`AUTH_GOOGLE_ID`, `AUTH_URL`, ...) and
+  picks who may make an account (`SIGNUP`: open by default, or allowlist).
+  Google's redirect URI is unchanged (`/api/auth/callback/google`).
+- **Who gets in:** an account isn't a place in the household. The household's
+  people stay `stax.users` (some never sign in: crew added by name), each
+  linked to a Sane account (`account_id`) the first time they sign in. Stax
+  lets in the owner (`OWNER_EMAIL`, made admin), people already in the
+  household (matched by email), and people with an invite (by address, or the
+  invite link's token, held in a `stax_invite` cookie for an hour while they
+  sign in). Anyone else signed in gets `not_a_member` (403) and the login page
+  says they need an invite (`backend/app/domain/access.py`).
+- **Roles:** the household role (admin, captain, member) is mirrored onto the
+  account's membership of Stax's group on every visit: admin and member are
+  Sane's own roles, captain is Stax's `stax.captain`, registered in Sane's
+  access registry (`backend/app/roles.py`).
 - **Time:** the domain never reads the clock; a `Clock` port decides "now" and
   the household's "today" (`STAX_TIMEZONE`).
 - **Audit:** state changes write `audit_log` rows through the `AuditLog` port.
 - **API:** everything under `/api/v1`, health at `/api/v1/health`.
 
-The table conventions now come from sane-core itself. The error envelope and
-session conventions were copied before sane-core was a dependency (see
-`backend/NOTICE`); they move onto Sane's own code with sign-in.
+The table conventions and sign-in now come from sane-core itself. The error
+envelope was copied before sane-core was a dependency (see `backend/NOTICE`).
 
 ## Where this differs from Sane today
 
 - **Settings names** are unprefixed (`DATABASE_URL`, `AUTH_GOOGLE_ID`, …) so the
   existing `.env` keeps working. Sane would prefix app settings.
-- **Users, sessions and sign-in tokens** are Stax's own tables (`stax.users`,
-  `stax.auth_sessions`, `stax.magic_link_tokens`) until sign-in moves onto
-  Sane's. Stax's household roles (admin, captain, member) stay on
-  `stax.users.role`; under Sane they become the group membership's role.
+- **The household's people** stay Stax's own (`stax.users`), linked to Sane
+  accounts, because some never sign in. Their role lives on `stax.users.role`
+  and is copied to the Sane membership, not read from it.
+- **Stax is invite-only** whatever Sane's sign-up gate lets in, so a stranger
+  can hold a Sane account with no place in Stax.
 - **The Anthropic key** an admin saves in Settings is stored encrypted in
   `settings` (AES-GCM, same format the old app wrote). Under Sane it becomes a
   Connection.

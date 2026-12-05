@@ -82,7 +82,7 @@ async def test_admin_saves_status_and_clears(app, household):
         assert status == {"source": "app", "model": "claude-x", "canStoreInApp": True}
         assert PLAIN not in str(status)
         assert (await c.get("/api/v1/settings/ai/configured")).json() == {"configured": True}
-        assert (await c.get("/api/v1/auth/me")).json()["assistantEnabled"] is True
+        assert (await c.get("/api/v1/me")).json()["assistantEnabled"] is True
 
     async with tx(app) as s:
         stored = (await s.get(SettingRow, ANTHROPIC_KEY_SETTING)).value
