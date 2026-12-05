@@ -29,18 +29,26 @@ export const VIEW_MODES = ["auto", "phone", "tablet", "desktop"] as const;
 export const ROLES = ["admin", "captain", "member"] as const;
 
 /**
- * The ?error= codes the backend sends the sign-in page back with:
- * stax.login.error.<code>; anything else gets stax.login.error.other.
+ * Why the sign-in page shows a problem: stax.login.error.<code>; anything else
+ * gets stax.login.error.other. The page reads ?error= (the demo's), ?notice=
+ * (Sane's, after Google), and not_a_member (signed in without an invite).
  */
 export const LOGIN_ERRORS = [
-  "AccessDenied",
-  "Verification",
-  "OAuthCallback",
-  "RateLimited",
-  "InvalidEmail",
-  "DemoAuth",
   "DemoNotReady",
+  "not_a_member",
+  "oauth_cancelled",
+  "oauth_invalid",
+  "oauth_rejected",
+  "account_deleted",
 ] as const;
 
-/** The invite page's ?error= codes: stax.invite.error.<code>, else .other. */
-export const INVITE_ERRORS = ["InvalidEmail", "RateLimited"] as const;
+/** What a sign-in button shows when Sane refuses: stax.signIn.<code>. */
+export const SIGN_IN_PROBLEMS = [
+  "failed",
+  "tooMany",
+  "invalidEmail",
+  "expired",
+  "notAllowed",
+] as const;
+export type SignInProblem = (typeof SIGN_IN_PROBLEMS)[number];
+

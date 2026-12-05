@@ -1,12 +1,16 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
-import { demoPersonas, getCurrentUser, signInProviders } from "@/lib/authz";
+import { EmailSignIn, GoogleSignIn } from "@/components/sign-in";
+import { signOut } from "@/lib/actions";
+import { demoPersonas, signInProviders, signInState } from "@/lib/authz";
 import { LOGIN_ERRORS, ROLES } from "@/lib/i18n/keys";
 
-// Sign-in forms post straight to the Python backend (proxied under /api), so
-// this page works without JavaScript. The backend redirects back here with
-// ?verify=1 or ?error=<code>.
+// Sane signs people in: the emailed link and Google (components/sign-in.tsx).
+// Google comes back here with ?notice=<code> when it didn't work out, and a
+// demo entry with ?error=<code>. Someone signed in who isn't in the household
+// sees why here, with a way to sign out and try another account. The demo's
+// buttons are plain form posts, so they work without JavaScript.
 
 const isRole = (role: string): role is (typeof ROLES)[number] =>
   (ROLES as readonly string[]).includes(role);
@@ -14,21 +18,24 @@ const isRole = (role: string): role is (typeof ROLES)[number] =>
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ verify?: string; error?: string }>;
+  searchParams: Promise<{ notice?: string; error?: string }>;
 }) {
-  if (await getCurrentUser()) redirect("/dashboard");
+  const { user, notAMember } = await signInState();
+  if (user) redirect("/dashboard");
 
-  const { verify, error } = await searchParams;
+  const { notice, error: errorParam } = await searchParams;
   const t = await getTranslations("stax");
+  const error = notAMember ? "not_a_member" : (errorParam ?? notice);
   const errorMessage = (code: string) =>
     t(`login.error.${(LOGIN_ERRORS as readonly string[]).includes(code) ? code : "other"}`);
   const providers = await signInProviders();
-  const isDemo = providers.demo;
   const emailSignInEnabled = providers.email;
   const googleSignInEnabled = providers.google;
 
-  // In demo mode, offer one-click "enter as" for the seeded non-admin personas.
-  const personas = isDemo ? await demoPersonas() : [];
+  // On a demo site, one-click "enter as" for the admin and the seeded people.
+  const demoPeople = await demoPersonas();
+  const isDemo = demoPeople !== null;
+  const personas = demoPeople ?? [];
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
@@ -59,20 +66,7 @@ export default async function LoginPage({
               </p>
             ) : null}
 
-            <form action="/api/v1/auth/demo" method="post" className="space-y-2">
-              <input
-                name="username"
-                defaultValue="demo"
-                aria-label={t("login.demo.username")}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-              />
-              <input
-                name="password"
-                type="password"
-                defaultValue="demo"
-                aria-label={t("login.demo.password")}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-              />
+            <form action="/api/v1/demo/enter" method="post">
               <button
                 type="submit"
                 className="w-full rounded-lg bg-brand-600 px-4 py-2.5 font-medium text-white shadow-sm hover:bg-brand-700 active:bg-brand-900"
@@ -92,7 +86,7 @@ export default async function LoginPage({
                 </div>
                 <div className="grid grid-cols-1 gap-1.5">
                   {personas.map((p) => (
-                    <form key={p.id} action="/api/v1/auth/demo" method="post">
+                    <form key={p.id} action="/api/v1/demo/enter" method="post">
                       <input type="hidden" name="userId" value={p.id} />
                       <button
                         type="submit"
@@ -116,61 +110,30 @@ export default async function LoginPage({
             isDemo ? "hidden" : ""
           }`}
         >
-          {verify ? (
-            <div className="text-center">
-              <h2 className="mb-2 text-lg font-semibold text-gray-900">
-                {t("common.checkEmail")}
-              </h2>
-              <p className="mb-6 text-sm leading-relaxed text-gray-600">
-                {t("login.checkEmailBody")}
-              </p>
-              <a
-                href="/login"
-                className="text-sm font-medium text-brand-600 hover:text-brand-700"
+          <h2 className="mb-4 text-lg font-semibold text-gray-900">{t("login.title")}</h2>
+
+          {error ? (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            >
+              {errorMessage(error)}
+            </p>
+          ) : null}
+
+          {notAMember ? (
+            <form action={signOut}>
+              <button
+                type="submit"
+                className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 font-medium text-gray-700 shadow-sm hover:bg-gray-50"
               >
-                {t("login.differentEmail")}
-              </a>
-            </div>
+                {t("login.useOtherAccount")}
+              </button>
+            </form>
           ) : (
             <>
-              <h2 className="mb-4 text-lg font-semibold text-gray-900">
-                {t("login.title")}
-              </h2>
-
-              {error ? (
-                <p
-                  role="alert"
-                  className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-                >
-                  {errorMessage(error)}
-                </p>
-              ) : null}
-
               {emailSignInEnabled ? (
-                <form action="/api/v1/auth/magic-link" method="post" className="space-y-3">
-                  <label
-                    htmlFor="email"
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    {t("login.emailLabel")}
-                  </label>
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    inputMode="email"
-                    placeholder={t("common.emailPlaceholder")}
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
-                  />
-                  <button
-                    type="submit"
-                    className="w-full rounded-lg bg-brand-600 px-4 py-2.5 font-medium text-white shadow-sm hover:bg-brand-700 active:bg-brand-900"
-                  >
-                    {t("common.emailMeALink")}
-                  </button>
-                </form>
+                <EmailSignIn label={t("login.emailLabel")} sentBody={t("login.checkEmailBody")} />
               ) : null}
 
               {emailSignInEnabled && googleSignInEnabled ? (
@@ -183,17 +146,7 @@ export default async function LoginPage({
                 </div>
               ) : null}
 
-              {googleSignInEnabled ? (
-                <form action="/api/v1/auth/google/login" method="get">
-                  <input type="hidden" name="next" value="/dashboard" />
-                  <button
-                    type="submit"
-                    className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 font-medium text-gray-700 shadow-sm hover:bg-gray-50"
-                  >
-                    {t("common.continueWithGoogle")}
-                  </button>
-                </form>
-              ) : null}
+              {googleSignInEnabled ? <GoogleSignIn /> : null}
 
               {!emailSignInEnabled && !googleSignInEnabled ? (
                 <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">

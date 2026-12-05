@@ -54,9 +54,7 @@
         "badge": "Demo",
         "title": "Explore the demo",
         "intro": "Everything here is fictional. Sign in as the admin, or jump straight in as any crew member.",
-        "username": "Demo username",
-        "password": "Demo password",
-        "enterAsAdmin": "Enter as admin (demo / demo)",
+        "enterAsAdmin": "Enter as admin",
         "orEnterAs": "or enter as",
         "unnamed": "Unnamed"
       },
@@ -67,15 +65,15 @@
       "noMethod": "No sign-in method is configured yet. The administrator needs to set up Google OAuth or email sign-in.",
       "inviteOnly": "Stax is invite-only. Need access? Ask the owner for an invite.",
       "error": {
-        "AccessDenied": "You need an invite to join Stax. Ask the owner to send you one.",
-        "Verification": "That sign-in link is invalid or has expired. Request a new one below.",
-        "OAuthCallback": "Google sign-in didn't finish. Please try again.",
-        "RateLimited": "Too many sign-in emails from here. Wait a few minutes and try again.",
-        "InvalidEmail": "Please enter a valid email address.",
-        "DemoAuth": "Use demo / demo to enter as the admin.",
-        "DemoNotReady": "The demo is still loading its data — refresh in a moment.",
+        "DemoNotReady": "The demo is still loading its data. Refresh in a moment.",
+        "not_a_member": "You're signed in, but you need an invite to join Stax. Ask the owner to send you one.",
+        "oauth_cancelled": "Google sign-in was cancelled. Try again when you're ready.",
+        "oauth_invalid": "Google sign-in didn't finish. Please try again.",
+        "oauth_rejected": "That Google account can't sign in here. Ask the owner for an invite.",
+        "account_deleted": "That account was deleted. Ask the owner if you need a new invite.",
         "other": "Something went wrong signing you in. Please try again."
-      }
+      },
+      "useOtherAccount": "Sign in with a different account"
     },
     "verify": {
       "title": "Finish signing in",
@@ -93,12 +91,7 @@
       "titleNamed": "You're invited, {name}",
       "body": "{inviter} invited you to <strong>Stax</strong> — the place where your jobs get assigned, tracked, and paid. Sign in to accept.",
       "theOwner": "The owner",
-      "emailLabel": "Your email",
-      "error": {
-        "InvalidEmail": "Please enter a valid email address.",
-        "RateLimited": "Too many sign-in emails from here. Wait a few minutes and try again.",
-        "other": "Something went wrong. Please try again."
-      }
+      "emailLabel": "Your email"
     },
     "settings": {
       "title": "Settings",
@@ -144,6 +137,13 @@
       "enable": "Enable notifications",
       "enableFailed": "Could not enable notifications. Please try again.",
       "disableFailed": "Could not turn off notifications. Please try again."
+    },
+    "signIn": {
+      "failed": "Something went wrong signing you in. Please try again.",
+      "tooMany": "Too many tries from here. Wait a few minutes and try again.",
+      "invalidEmail": "Please enter a valid email address.",
+      "expired": "That sign-in link is invalid or has expired. Ask for a new one on the sign-in page.",
+      "notAllowed": "That address can't sign in here. Ask the owner for an invite."
     }
   }
 }

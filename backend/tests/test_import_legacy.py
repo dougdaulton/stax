@@ -127,8 +127,10 @@ def test_imports_the_nextjs_layout(drizzle_url, database_url):
     assert scopes == [(TENANT, PERSONA)]
     (sheet,) = _query(database_url, "SELECT task_ids FROM stax.day_sheets")
     assert sheet.task_ids == ["k-1"]  # ids are kept, so links inside JSON still hold
-    # Sign-in state isn't carried.
-    assert _query(database_url, "SELECT count(*) FROM stax.auth_sessions")[0][0] == 0
+    # Sign-in state isn't carried: Sane holds it now, and people link their
+    # Sane account the first time they sign in.
+    linked = "SELECT count(*) FROM stax.users WHERE account_id IS NOT NULL"
+    assert _query(database_url, linked)[0][0] == 0
 
 
 def test_running_it_again_adds_nothing(drizzle_url, database_url):
@@ -146,7 +148,6 @@ def test_imports_the_python_layout(python_url, database_url):
     assert outcome.status == "imported", outcome.lines
     assert _stax_rows(database_url) == ROWS
     assert any("1 auth_sessions, 1 magic_link_tokens" in line for line in outcome.lines)
-    assert _query(database_url, "SELECT count(*) FROM stax.magic_link_tokens")[0][0] == 0
     (row,) = _query(database_url, "SELECT DISTINCT tenant_id FROM stax.tasks")
     assert row.tenant_id == TENANT  # the old text "local" is now the Sane group
 

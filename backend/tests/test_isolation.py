@@ -28,14 +28,12 @@ from .conftest import OTHER_TENANT, PERSONA, TENANT, tx
 
 pytestmark = [pytest.mark.anyio, pytest.mark.isolation]
 
-# Tables that hold no household data of their own: users and sign-in (Sane's
+# Tables that hold no household data of their own: the household's people (Sane's
 # `users` isn't tenant-scoped either), instance settings, and join tables that
 # are only ever reached through a scoped parent. Every other table must carry
 # tenant_id + persona_id. A new table goes in one group or the other.
 UNSCOPED = {
     "users",
-    "auth_sessions",
-    "magic_link_tokens",
     "settings",
     "push_subs",
     "google_sync",

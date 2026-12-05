@@ -160,9 +160,6 @@ msgstr "El archivo está vacío"
 msgid "stax.error.file_missing"
 msgstr "Falta el archivo"
 
-msgid "stax.error.google_not_configured"
-msgstr "El inicio de sesión con Google no está configurado"
-
 msgid "stax.error.image_too_large"
 msgstr "La imagen es demasiado grande"
 
@@ -543,3 +540,6 @@ msgstr "Revisa la clave de Anthropic en Ajustes"
 
 msgid "stax.hint.check_ai_model"
 msgstr "Revisa el nombre del modelo en Ajustes"
+
+msgid "stax.role.captain"
+msgstr "Capitán"

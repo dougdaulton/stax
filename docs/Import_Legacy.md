@@ -37,8 +37,9 @@ Both layouts the old app had:
 | `auth_sessions`, `magic_link_tokens`, and Auth.js's `sessions`, `accounts`, `verification_tokens` | not carried: everyone signs in again |
 | uploaded photos | not in the database: keep `UPLOADS_PATH` pointing at the old folder, or copy it across |
 
-People stay in Stax's own `users` table: Stax keeps its own sign-in, as Sane's
-data model asks (each app its own users).
+People stay in Stax's own `users` table, and nobody is signed in afterwards.
+Each person signs in again through Sane (Google or an emailed link) and is
+linked to their Sane account the first time, by their email.
 
 Ids are kept as they were (the old ones are UUIDv4 or text), so every link
 between rows still holds, including the task ids inside day sheets, payments

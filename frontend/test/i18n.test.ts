@@ -18,8 +18,8 @@ import { fileURLToPath } from "node:url";
 
 import { api } from "@/lib/api/client";
 import {
-  INVITE_ERRORS,
   LOGIN_ERRORS,
+  SIGN_IN_PROBLEMS,
   NAV_LABELS,
   ROLES,
   VIEW_MODES,
@@ -123,7 +123,7 @@ describe("the message files", () => {
       ...VIEW_MODES.map((mode) => `viewMode.${mode}`),
       ...ROLES.map((role) => `role.${role}`),
       ...[...LOGIN_ERRORS, "other"].map((code) => `login.error.${code}`),
-      ...[...INVITE_ERRORS, "other"].map((code) => `invite.error.${code}`),
+      ...SIGN_IN_PROBLEMS.map((code) => `signIn.${code}`),
     ];
     const missing = needed.filter((key) => !english.has(`stax.${key}`));
     expect(missing).toEqual([]);

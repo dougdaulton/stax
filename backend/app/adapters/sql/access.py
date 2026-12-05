@@ -1,14 +1,21 @@
-"""SQL side of sign-in: people by email, invites, acceptance."""
+"""SQL side of joining: people by account or email, invites, acceptance, membership.
+
+The household role is mirrored onto the account's membership of Stax's group
+(``sane.memberships``), written with Sane's own models.
+"""
 
 from __future__ import annotations
 
 from datetime import datetime
 
+from sane_core.tenancy import groups as sane_groups
+from sane_core.tenancy.models import Membership, MembershipStatus
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ...domain.access import AccountRecord, PendingInvite, audit_scope
+from ...domain.access import PendingInvite, PersonRecord, audit_scope
 from ...domain.models import Principal, Role
+from ...roles import membership_role
 from .common import SqlAuditLog, get_principal, principal_from_row
 from .tables import InviteRow, UserRow
 
@@ -27,42 +34,69 @@ def _pending(row: InviteRow) -> PendingInvite:
     )
 
 
-class SqlAccessRepository:
-    def __init__(self, session: AsyncSession) -> None:
-        self.s = session
+def _record(row: UserRow | None) -> PersonRecord | None:
+    if row is None:
+        return None
+    return PersonRecord(
+        principal=principal_from_row(row),
+        account_id=row.account_id,
+        deactivated=row.deactivated_at is not None,
+    )
 
-    async def find_by_email(self, email: str) -> AccountRecord | None:
-        row = (
-            await self.s.execute(
-                select(UserRow).where(func.lower(UserRow.email) == email.lower()).limit(1)
-            )
-        ).scalar()
-        if row is None:
-            return None
-        return AccountRecord(
-            principal=principal_from_row(row),
-            deactivated=row.deactivated_at is not None,
-            verified=row.email_verified is not None,
+
+class SqlAccessRepository:
+    def __init__(self, session: AsyncSession, group_id: str) -> None:
+        self.s = session
+        self.group_id = group_id
+
+    async def find_by_account(self, account_id: str) -> PersonRecord | None:
+        return _record(
+            (await self.s.execute(select(UserRow).where(UserRow.account_id == account_id))).scalar()
         )
 
-    async def create(self, *, email: str, name: str | None, image: str | None, role: Role) -> str:
-        row = UserRow(email=email, name=name, image=image, role=role)
+    async def find_by_email(self, email: str) -> PersonRecord | None:
+        return _record(
+            (
+                await self.s.execute(
+                    select(UserRow).where(func.lower(UserRow.email) == email.lower()).limit(1)
+                )
+            ).scalar()
+        )
+
+    async def create(self, *, email: str, name: str | None, role: Role, account_id: str) -> str:
+        row = UserRow(email=email, name=name, role=role, account_id=account_id)
         self.s.add(row)
         await self.s.flush()
         return row.id
 
     async def mark_signed_in(
-        self, user_id: str, *, at: datetime, name: str | None, image: str | None
+        self, user_id: str, *, account_id: str, at: datetime, name: str | None
     ) -> None:
         row = await self.s.get(UserRow, user_id)
         if row is None:
             return
+        row.account_id = account_id
         if row.email_verified is None:
             row.email_verified = at
         if name and not row.name:
             row.name = name
-        if image and not row.image:
-            row.image = image
+        await self.s.flush()
+
+    async def sync_membership(self, account_id: str, role: Role) -> None:
+        want = membership_role(role)
+        row = await self.s.scalar(
+            select(Membership).where(
+                Membership.user_id == account_id, Membership.tenant_id == self.group_id
+            )
+        )
+        if row is not None and row.role_key == want and row.status == MembershipStatus.APPROVED:
+            return
+        await sane_groups.sync_roles(self.s)  # memberships point at sane.roles
+        if row is None:
+            row = Membership(user_id=account_id, tenant_id=self.group_id)
+            self.s.add(row)
+        row.role_key = want
+        row.status = MembershipStatus.APPROVED
         await self.s.flush()
 
     async def pending_invite_by_token(self, token: str, now: datetime) -> PendingInvite | None:
