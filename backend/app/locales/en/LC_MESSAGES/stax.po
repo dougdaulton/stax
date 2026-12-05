@@ -58,7 +58,7 @@ msgid "stax.error.ai_model_invalid"
 msgstr "Invalid model"
 
 msgid "stax.error.ai_no_encryption"
-msgstr "Set ENCRYPTION_KEY in the environment first so the key can be stored encrypted."
+msgstr "Set CONNECTIONS_MASTER_KEY in the environment first so the key can be stored encrypted."
 
 msgid "stax.error.already_assigned"
 msgstr "Already assigned — unassign first"

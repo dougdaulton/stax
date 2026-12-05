@@ -113,7 +113,7 @@ the API image; npm in the screens image), as Sane's own images do.
 | Ports | `domain/ports.py` and each domain's repository `Protocol` | domain | unchanged; Sane adapters implement them |
 | Task view | `domain/task_view.py` | domain | feeds Sane page blocks instead of React props |
 | SQL adapter | `adapters/sql/` | SQLAlchemy + sane-core | tables in the `stax` schema, on Sane's mixins |
-| Outside services | `adapters/standalone/` | httpx, pywebpush, anthropic | Resend, push, weather and the Anthropic key become managed Connections |
+| Outside services | `adapters/standalone/` | httpx, pywebpush, anthropic | Resend, push and weather become managed Connections (the Anthropic key already is one) |
 | HTTP | `api/` | FastAPI | routers mount in the Sane app's `api/v1` |
 
 ## Sane conventions already in place
@@ -182,9 +182,14 @@ envelope was copied before sane-core was a dependency (see `backend/NOTICE`).
   and is copied to the Sane membership, not read from it.
 - **Stax is invite-only** whatever Sane's sign-up gate lets in, so a stranger
   can hold a Sane account with no place in Stax.
-- **The Anthropic key** an admin saves in Settings is stored encrypted in
-  `settings` (AES-GCM, same format the old app wrote). Under Sane it becomes a
-  Connection.
+- **The Anthropic key** is a Sane Connection owned by the app (`app:stax`,
+  type `llm-anthropic`), encrypted with `CONNECTIONS_MASTER_KEY`. It is the
+  household's key, so admins manage it on Stax's Settings page, not on Sane's
+  per-user connections routes. On startup `ANTHROPIC_API_KEY` fills it when
+  there is none yet, or else the key the old app saved in `settings` (AES-GCM
+  under `ENCRYPTION_KEY` or `AUTH_SECRET`) is moved in and removed. After that
+  the connection is the key: a restart never overwrites one saved on Settings,
+  and a different `ANTHROPIC_API_KEY` only logs a warning.
 
 ## What a migration looks like
 
@@ -197,7 +202,7 @@ It is one short-lived pull request, in this repo:
    `create_sane_app()` in `backend/app/main.py`, and its config and deploy
    files. `backend/app/domain/` stays as it is.
 3. Write Sane adapters for the ports beside the old ones: repositories on Sane's
-   session and `TenantScopedMixin`, mail, push and the Anthropic key from
+   session and `TenantScopedMixin`, mail and push from
    Connections. Then drop the `adapters/standalone/` pieces that Sane replaces.
 4. Mount the routers from `api/v1/` in the Sane app, taking the scope from
    `get_tenant_scope` and the user from Sane's `CurrentUser`.

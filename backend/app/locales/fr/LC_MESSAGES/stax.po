@@ -59,7 +59,7 @@ msgid "stax.error.ai_model_invalid"
 msgstr "Modèle non valide"
 
 msgid "stax.error.ai_no_encryption"
-msgstr "Définissez d’abord ENCRYPTION_KEY dans l’environnement pour que la clé soit stockée chiffrée."
+msgstr "Définissez d’abord CONNECTIONS_MASTER_KEY dans l’environnement pour que la clé soit stockée chiffrée."
 
 msgid "stax.error.already_assigned"
 msgstr "Déjà attribué : retirez d’abord l’attribution"

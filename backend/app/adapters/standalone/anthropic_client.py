@@ -1,8 +1,8 @@
 """The assistant's model port on the official Anthropic SDK (``core.assistant.AssistantModel``).
 
-The key and model come from ``AiConfig`` on every call (env first, then the
-one saved on Settings), so a key saved or cleared on Settings applies to the
-next message without a restart. The key never leaves this module: errors are
+The key and model come from ``AiConfig`` on every call (the key is the
+household's Sane Connection), so a key saved or cleared on Settings applies to
+the next message without a restart. The key never leaves this module: errors are
 turned into ``UpstreamError`` with a fixed message, and logs carry only the
 status and request id.
 """
