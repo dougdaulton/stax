@@ -40,17 +40,11 @@ database volume `poc_pgdata`. The demo ran from `/opt/stax/websites/demo` as
 project `stax-demo`. Use whatever names you see; the steps below say `poc-db-1`
 and so on.
 
-**If the old project is already called `stax`** (containers `stax-web-1`,
-`stax-db-1`), the new stack has the same project name, so `prod up` would
-replace the old `db` container, and the old volume may well be `stax_pgdata`.
-Production's new volume is `stax_sane_pgdata` for that reason, so the copy in
-step 7 never lands on the old data. And keep the old stack's compose file and
-`.env` for rollback, because the old containers can't simply be started again:
-
-```bash
-old=$(docker inspect stax-db-1 --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}')
-mkdir -p ~/stax-old && cp -a "$old"/*compose*.yml "$old"/.env ~/stax-old/ && chmod 600 ~/stax-old/.env
-```
+**If the old project is called `stax`** (containers `stax-web-1`,
+`stax-db-1`): that's why the new stack is compose project `stax-sane` and its
+volume `stax_sane_pgdata`. A shared project name would make `prod up` replace
+the old containers, and the old volume may well be `stax_pgdata`. With
+different names the old containers stay as they are, stopped, for rollback.
 
 Note the old database's role and database name (the defaults were `stax` / `stax`):
 
@@ -266,12 +260,8 @@ step 2 dump and the uploads tarball for a while.
 
 ```bash
 prod down                                    # no -v: keeps stax_sane_pgdata
-docker start poc-db-1 poc-web-1 poc-backup-1
+docker start poc-db-1 poc-web-1 poc-backup-1    # the old names from step 1
 ```
-
-If the old project was `stax` (step 1), its containers were replaced, so bring
-it back from the saved files instead:
-`docker compose -p stax --project-directory <old dir> --env-file ~/stax-old/.env -f ~/stax-old/<its compose file> up -d`.
 
 The old volume was never touched, so the old app comes back as it was. Changes
 made on the new app after the cutover aren't in it. (Photos uploaded after the
