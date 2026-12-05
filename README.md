@@ -5,10 +5,14 @@ and property need and hands jobs to family, kids and hired help, with a dollar
 value on each. Everyone else installs it on their
 phone and sees only their own jobs.
 
+[stax.team](https://stax.team) · [Demo](https://demo.stax.team) · Built on
+[Sane](https://sane.build) ([repo](https://github.com/tortu-ai/sane)) ·
+[History](docs/HISTORY.md)
+
 ## See it running
 
-**Live demo: <https://demo.stax.team>.** Sign in as `demo` / `demo` to be the
-household's admin, or press **Enter as** on any crew member to see their phone
+**Live demo: <https://demo.stax.team>.** Press **Enter as admin** to be the
+household's admin, or **Enter as** on any crew member to see their phone
 view. It's seeded with a fictional household (the Riveras and their helpers),
 about eight weeks of history, so nothing in it is real.
 
@@ -67,8 +71,8 @@ All of the logic is Python. The screens are a thin Next.js app.
 - **Layout** follows the Sane App Dev Standard: one tree at the repo root, in
   the shape `sane init` writes (`backend/app/` with `domain/`, `adapters/` and
   `api/`, then `frontend/`, `deploy/`, `scripts/` and a committed secrets
-  template, `.env.example`). It runs outside Sane today; the move onto
-  sane-core is one pull request.
+  template, `.env.example`). Building it needs the Sane repo, which stays
+  private until it goes public.
 
 ---
 
@@ -182,7 +186,7 @@ backend/                    Python API: all the logic
   app/adapters/             SQL (Sane conventions), mail, push, weather, Anthropic
   app/api/                  FastAPI /api/v1 (health at /api/v1/health)
   alembic/                  migrations
-  tests/                    tests against real SQLite and Postgres
+  tests/                    tests against a real Postgres
 frontend/                   Next.js screens; test/ unit tests, e2e/ browser tests
 deploy/                     compose files (base, dev, demo, prod) and Dockerfiles
 scripts/                    dev.sh, test.sh, with-secrets.sh (+ secrets/ providers)
