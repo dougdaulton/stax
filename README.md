@@ -11,8 +11,8 @@ phone and sees only their own jobs.
 
 ## See it running
 
-**Live demo: <https://demo.stax.team>.** Sign in as `demo` / `demo` to be the
-household's admin, or press **Enter as** on any crew member to see their phone
+**Live demo: <https://demo.stax.team>.** Press **Enter as admin** to be the
+household's admin, or **Enter as** on any crew member to see their phone
 view. It's seeded with a fictional household (the Riveras and their helpers),
 about eight weeks of history, so nothing in it is real.
 
