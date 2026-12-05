@@ -28,6 +28,17 @@ TS_HEX_KEY = "WcKWoHNBC/46o+ga:/NQ7dysSwoRkNCn58+T24g==:Gqf76K6k6c/cTZ9PHOFRaXke
 TS_PASSPHRASE = "cubE7LKqJ8ilSCfS:/he3o0i44DszbAAMW4NbZw==:806UDovHajipMXo3+T4/0aVMbUIp/Q=="
 
 
+def test_https_needs_no_auth_secret(monkeypatch):
+    # AUTH_SECRET only reads the old app's saved key; a site without one starts.
+    from app.config import Settings
+
+    monkeypatch.delenv("AUTH_SECRET", raising=False)
+
+    s = Settings(_env_file=None, auth_url="https://stax.example")
+    assert s.cookie_secure and s.auth_secret is None
+    assert SecretBox.from_env(None, s.auth_secret) is None
+
+
 def test_round_trip_and_format():
     box = SecretBox.from_env(None, "test")
     assert box is not None
@@ -181,8 +192,9 @@ async def test_the_old_settings_key_moves_into_the_connection(app):
     async with tx(app) as s:
         s.add(SettingRow(key=ANTHROPIC_KEY_SETTING, value=box.encrypt(PLAIN)))  # type: ignore[union-attr]
 
-    # Under another secret it doesn't decrypt: left where it is.
-    assert await seed_anthropic(db, None, SecretBox.from_env(None, "other")) == "skipped"
+    # Under another secret, or with none, it doesn't decrypt: left where it is.
+    assert await seed_anthropic(db, None, SecretBox.from_env(None, "other")) == "unreadable"
+    assert await seed_anthropic(db, None, None) == "unreadable"
     async with tx(app) as s:
         assert await s.get(SettingRow, ANTHROPIC_KEY_SETTING) is not None
 

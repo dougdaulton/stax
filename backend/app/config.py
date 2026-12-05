@@ -9,10 +9,8 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 
-from pydantic import field_validator, model_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-DEV_SECRET = "dev-only-change-me"
 
 
 def asyncpg_url(url: str) -> str:
@@ -34,7 +32,10 @@ class Settings(BaseSettings):
 
     # Public origin of the site (the Next.js app, which proxies /api to us).
     auth_url: str = "http://localhost:3000"
-    auth_secret: str = DEV_SECRET
+    # Only to read the Anthropic key the old app saved on Settings, once (with
+    # ENCRYPTION_KEY, if that was set). Not needed otherwise: sign-in and
+    # sessions are Sane's, on SECRET_KEY.
+    auth_secret: str | None = None
 
     # Signs in as admin the first time; everyone else needs an invite.
     owner_email: str | None = None
@@ -53,7 +54,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = None
     anthropic_model: str | None = None
 
-    # Encrypts secrets at rest (the in-app Anthropic key). Falls back to AUTH_SECRET.
+    # The key the old app encrypted its saved Anthropic key with. Falls back to AUTH_SECRET.
     encryption_key: str | None = None
 
     # Web Push. The subject is a contact URL push services can reach you at.
@@ -110,14 +111,6 @@ class Settings(BaseSettings):
     @classmethod
     def _flag(cls, v: object) -> bool:
         return str(v).strip().lower() in ("1", "true", "yes")
-
-    @model_validator(mode="after")
-    def _real_secret_on_https(self) -> Settings:
-        # The dev default would encrypt the in-app Anthropic key (when
-        # ENCRYPTION_KEY isn't set); never serve it publicly.
-        if self.cookie_secure and self.auth_secret == DEV_SECRET:
-            raise ValueError("AUTH_SECRET must be set when AUTH_URL is https")
-        return self
 
     @property
     def email_enabled(self) -> bool:

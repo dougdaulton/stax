@@ -282,4 +282,4 @@ DO droplet (1 GB, $6/mo)
     └── backup       nightly pg_dump → DO Spaces
 ```
 
-Env: `DATABASE_URL`, `AUTH_SECRET`, `GOOGLE_CLIENT_ID/SECRET`, `RESEND_API_KEY`, `VAPID_PUBLIC/PRIVATE`, `ENCRYPTION_KEY`. CI: GitHub Action → build image → SSH deploy on push to `main`.
+Env: `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID/SECRET`, `RESEND_API_KEY`, `VAPID_PUBLIC/PRIVATE`, `ENCRYPTION_KEY`. CI: GitHub Action → build image → SSH deploy on push to `main`.

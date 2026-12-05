@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 import tempfile
 import unittest
@@ -30,7 +31,7 @@ APP_ENV=dev
 OP_VAULT=
 # a comment line
 API_KEY=
-DB_PASSWORD=   # op: db/password
+DB_PASSWORD=   # op: POSTGRES_PASSWORD
 EXTRA_KEY=     # optional
 """
 
@@ -53,7 +54,7 @@ class ParseTests(Base):
         entries = {e.key: e for e in run.parse(self.root / ".env.example")}
         self.assertEqual(entries["SECRETS_APP"].value, "demoapp")
         self.assertEqual(entries["DB_PASSWORD"].value, "")
-        self.assertEqual(entries["DB_PASSWORD"].op_hint, "db/password")
+        self.assertEqual(entries["DB_PASSWORD"].op_hint, "POSTGRES_PASSWORD")
         self.assertTrue(entries["EXTRA_KEY"].optional)
         self.assertFalse(entries["API_KEY"].optional)
 
@@ -96,29 +97,62 @@ class OnePasswordProviderTests(Base):
     def settings(self, **over):
         return {"SECRETS_APP": "demoapp", "APP_ENV": "prod", "OP_VAULT": "vaultid123", **over}
 
-    def test_references_follow_the_naming_rule(self):
-        env, cmd = onepassword.prepare(
-            self.keys(),
-            self.settings(),
-            ["app", "--flag"],
-            list_items=lambda vault: {"demoapp-prod-extra-key"},
-            which=lambda name: "/usr/bin/op",
-        )
-        self.assertEqual(cmd, ["op", "run", "--", "app", "--flag"])
-        self.assertEqual(env["API_KEY"], "op://vaultid123/demoapp-prod-api-key/credential")
-        self.assertEqual(env["DB_PASSWORD"], "op://vaultid123/demoapp-prod-db/password")
-        self.assertEqual(env["EXTRA_KEY"], "op://vaultid123/demoapp-prod-extra-key/credential")
+    def test_references_name_the_field_by_label(self):
+        seen = []
 
-    def test_optional_key_skipped_when_item_is_missing(self):
+        def labels(vault, item):
+            seen.append((vault, item))
+            return {"API_KEY", "POSTGRES_PASSWORD", "EXTRA_KEY"}
+
+        env, cmd = onepassword.prepare(
+            self.keys(), self.settings(), ["app", "--flag"], labels=labels, which=lambda n: "op"
+        )
+        self.assertEqual(seen, [("vaultid123", "demoapp-prod")])
+        self.assertEqual(cmd, ["op", "run", "--", "app", "--flag"])
+        self.assertEqual(env["API_KEY"], "op://vaultid123/demoapp-prod/API_KEY")
+        self.assertEqual(env["DB_PASSWORD"], "op://vaultid123/demoapp-prod/POSTGRES_PASSWORD")
+        self.assertEqual(env["EXTRA_KEY"], "op://vaultid123/demoapp-prod/EXTRA_KEY")
+
+    def test_optional_key_skipped_when_the_item_has_no_field(self):
         env, _ = onepassword.prepare(
             self.keys(),
             self.settings(),
             ["app"],
-            list_items=lambda vault: set(),
-            which=lambda name: "/usr/bin/op",
+            labels=lambda v, i: {"API_KEY", "POSTGRES_PASSWORD"},
+            which=lambda n: "op",
         )
         self.assertNotIn("EXTRA_KEY", env)
         self.assertIn("API_KEY", env)
+
+    def test_missing_required_field_names_the_labels(self):
+        with self.assertRaises(SystemExit) as ctx:
+            onepassword.prepare(
+                self.keys(), self.settings(), ["app"], labels=lambda v, i: set(), which=lambda n: "op"
+            )
+        self.assertIn("demoapp-prod", str(ctx.exception))
+        self.assertIn("API_KEY, POSTGRES_PASSWORD", str(ctx.exception))
+        self.assertNotIn("EXTRA_KEY", str(ctx.exception))
+
+    def test_labels_keep_names_and_drop_values(self):
+        item = {
+            "fields": [
+                {"label": "API_KEY", "value": "s3cret", "section": {"label": "OTHER KEYS"}},
+                {"label": "EMPTY", "value": ""},
+                {"label": "notesPlain"},
+            ]
+        }
+        done = mock.Mock(returncode=0, stdout=json.dumps(item))
+        with mock.patch.object(onepassword.subprocess, "run", return_value=done) as run_op:
+            self.assertEqual(onepassword.filled_labels("v1", "demoapp-prod"), {"API_KEY"})
+        self.assertEqual(
+            run_op.call_args.args[0],
+            ["op", "item", "get", "demoapp-prod", "--vault", "v1", "--format", "json"],
+        )
+        failed = mock.Mock(returncode=1, stdout="", stderr="isn't an item")
+        with mock.patch.object(onepassword.subprocess, "run", return_value=failed):
+            with self.assertRaises(SystemExit) as ctx:
+                onepassword.filled_labels("v1", "demoapp-prod")
+        self.assertNotIn("s3cret", str(ctx.exception))
 
     def test_needs_vault_and_cli(self):
         with self.assertRaises(SystemExit):
@@ -132,14 +166,16 @@ class OnePasswordProviderTests(Base):
         real = provider.prepare
 
         def offline(keys, settings, command):
-            return real(keys, settings, command, list_items=lambda v: set(), which=lambda n: "op")
+            return real(
+                keys, settings, command, labels=lambda v, i: {"POSTGRES_PASSWORD"}, which=lambda n: "op"
+            )
 
         with mock.patch.object(provider, "prepare", offline), mock.patch.object(
             run, "load_provider", lambda name: provider
         ):
             env, cmd = run.build(self.root, ["app"], {})
         self.assertEqual(env["API_KEY"], "local")
-        self.assertTrue(env["DB_PASSWORD"].startswith("op://v1/demoapp-dev-db/"))
+        self.assertEqual(env["DB_PASSWORD"], "op://v1/demoapp-dev/POSTGRES_PASSWORD")
         self.assertEqual(cmd[:3], ["op", "run", "--"])
 
 

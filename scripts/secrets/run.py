@@ -14,7 +14,7 @@ password manager, add a module there; nothing else changes.
 
 Template lines can carry hints in a trailing comment:
     RESEND_API_KEY=   # optional
-    AUTH_GOOGLE_ID=   # op: google-oauth/username
+    AUTH_GOOGLE_ID=   # op: GOOGLE_CLIENT_ID
 
 Precedence, highest first: the calling environment, then .env, then the
 template's own default (for the settings below only).
@@ -42,7 +42,7 @@ class Entry:
     key: str
     value: str = ""
     optional: bool = False
-    op_hint: str = ""  # "<item suffix>/<field>" for the 1Password provider
+    op_hint: str = ""  # another field label, for the 1Password provider
     hints: list[str] = field(default_factory=list)
 
 

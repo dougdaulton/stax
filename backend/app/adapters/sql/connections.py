@@ -161,7 +161,9 @@ async def seed_anthropic(db: Database, env_key: str | None, box: SecretBox | Non
 
     Returns ``"created"`` (from ``ANTHROPIC_API_KEY``), ``"moved"`` (the old
     Settings key, now removed from ``settings``), ``"exists"``, ``"differs"``
-    (left as it is, though ``ANTHROPIC_API_KEY`` holds another key), or
+    (left as it is, though ``ANTHROPIC_API_KEY`` holds another key),
+    ``"unreadable"`` (the old app saved a key, but without its ``AUTH_SECRET`` or
+    ``ENCRYPTION_KEY`` it can't be read; it is left where it is), or
     ``"skipped"`` (nothing to store).
     """
     env_key = (env_key or "").strip()
@@ -178,7 +180,7 @@ async def seed_anthropic(db: Database, env_key: str | None, box: SecretBox | Non
         legacy_row, legacy = await _legacy_key(s, box)
         api_key = env_key or legacy
         if not api_key:
-            return "skipped"
+            return "unreadable" if legacy_row is not None and legacy_row.value else "skipped"
         try:
             await connections.create_connection(
                 s,
@@ -207,6 +209,11 @@ async def seed_from_env(db: Database, env_key: str | None, box: SecretBox | None
         log.info("anthropic connection seeded from ANTHROPIC_API_KEY")
     elif result == "moved":
         log.info("anthropic key moved from Settings into its connection")
+    elif result == "unreadable":
+        log.warning(
+            "the old app saved an Anthropic key that can't be read without its "
+            "AUTH_SECRET or ENCRYPTION_KEY; set that, or save the key again on Settings"
+        )
     elif result == "differs":
         log.warning(
             "ANTHROPIC_API_KEY differs from the stored anthropic connection; the "

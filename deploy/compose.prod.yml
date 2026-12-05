@@ -14,7 +14,9 @@
 # or Postgres and the photos start empty. Until the server runs the shared
 # Caddy, add compose.traefik.yml too.
 
-name: stax
+# Not "stax": the old app on the server already runs as compose project stax,
+# and sharing its name would replace its containers (README.md, cutover).
+name: stax-sane
 
 x-logs: &logs
   driver: json-file
@@ -86,4 +88,4 @@ networks:
 
 volumes:
   pgdata:
-    name: ${PGDATA_VOLUME:-stax_pgdata}
+    name: ${PGDATA_VOLUME:-stax_sane_pgdata}
