@@ -53,18 +53,18 @@ DEMO_ADMIN_ID_KEY = "demo_admin_user_id"
 
 CLOSED = ("done", "verified", "paid")
 
-# key, name, role, payment method, handle
+# key, name, role, payment method, handle (made-up handles, not real accounts)
 PEOPLE: list[tuple[str, str, str, str | None, str | None]] = [
-    ("dana", "Dana Rivera", "admin", "venmo", "@dana-rivera"),
-    ("sam", "Sam Rivera", "captain", "venmo", "@sam-rivera"),
-    ("mateo", "Mateo Rivera", "member", "cashapp", "$mateoR"),
-    ("priya", "Priya Rivera", "member", "cashapp", "$priyaR"),
+    ("dana", "Dana Rivera", "admin", "venmo", "@demo-dana-example"),
+    ("sam", "Sam Rivera", "captain", "venmo", "@demo-sam-example"),
+    ("mateo", "Mateo Rivera", "member", "cashapp", "$DemoMateoExample"),
+    ("priya", "Priya Rivera", "member", "cashapp", "$DemoPriyaExample"),
     ("ivy", "Ivy Rivera", "member", "cash", None),
     ("cal", "Cal Nguyen", "captain", "paypal", "cal.nguyen@example.com"),
-    ("rosa", "Rosa Delgado", "member", "venmo", "@rosa-delgado"),
+    ("rosa", "Rosa Delgado", "member", "venmo", "@demo-rosa-example"),
     ("theo", "Theo Park", "member", "zelle", "theo.park@example.com"),
-    ("nadia", "Nadia Osei", "member", "venmo", "@nadia-osei"),
-    ("ben", "Ben Fisher", "member", "cashapp", "$benF"),
+    ("nadia", "Nadia Osei", "member", "venmo", "@demo-nadia-example"),
+    ("ben", "Ben Fisher", "member", "cashapp", "$DemoBenExample"),
     ("luz", "Luz Marín", "member", "paypal", "luz.marin@example.com"),
 ]
 
