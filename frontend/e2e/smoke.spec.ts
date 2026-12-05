@@ -42,5 +42,8 @@ test("the sign-in link page doesn't sign in until its button is pressed", async 
   await page.goto("/auth/verify?token=not-a-real-token");
   await expect(page.getByRole("heading", { name: "Finish signing in" })).toBeVisible();
   await page.getByRole("button", { name: "Sign in to Stax" }).click();
-  await expect(page.getByRole("alert")).toContainText("invalid or has expired");
+  // Next.js adds an empty route-announcer alert of its own, so pick ours by its text.
+  await expect(
+    page.getByRole("alert").filter({ hasText: "invalid or has expired" })
+  ).toBeVisible();
 });
