@@ -140,9 +140,10 @@ it to `.env` (git-ignored) and set its `SECRETS_PROVIDER` switch:
 
 - `env`: write the values into `.env`.
 - `1password`: leave them empty; each is fetched from 1Password when the app
-  starts (item `stax-<APP_ENV>-<name>`, field `credential`, unless the template
-  line names another). Set `OP_VAULT` to the vault's ID. Stax's own deployments
-  use this.
+  starts. One item per environment, `stax-<APP_ENV>` (`stax-prod`,
+  `stax-demo`), holds every value as a field labelled with the setting's name,
+  unless the template line names another label. Set `OP_VAULT` to the vault's
+  ID. Stax's own deployments use this.
 
 `scripts/with-secrets.sh <command>` runs any command that way; `dev.sh` and the
 deploy steps use it. Providers live in `scripts/secrets/providers/`, one module
