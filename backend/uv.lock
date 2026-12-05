@@ -1395,7 +1395,7 @@ wheels = [
 [[package]]
 name = "sane-core"
 version = "1.1.0a3"
-source = { git = "https://github.com/tortu-ai/sane.git?subdirectory=core%2Fbackend&tag=core%2Fv1.1.0a3#9a3067a5cf069c63a14f2cb7e3d2b56a7a137012" }
+source = { git = "https://github.com/tortu-ai/sane.git?subdirectory=core%2Fbackend&tag=core%2Fv1.1.0a3#b01aac290e648427e8ba8560dda67cdf6648bf5b" }
 dependencies = [
     { name = "alembic" },
     { name = "asgi-correlation-id" },
@@ -1430,7 +1430,7 @@ dependencies = [
 [[package]]
 name = "sane-plugin-costs"
 version = "0.1.0"
-source = { git = "https://github.com/tortu-ai/sane.git?subdirectory=plugins%2Fcosts&tag=core%2Fv1.1.0a3#9a3067a5cf069c63a14f2cb7e3d2b56a7a137012" }
+source = { git = "https://github.com/tortu-ai/sane.git?subdirectory=plugins%2Fcosts&tag=core%2Fv1.1.0a3#b01aac290e648427e8ba8560dda67cdf6648bf5b" }
 dependencies = [
     { name = "fastapi" },
     { name = "pydantic" },
