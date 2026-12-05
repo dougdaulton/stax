@@ -1,4 +1,4 @@
-# Deploying Stax to Rivendell
+# Deploying Stax to the server
 
 Stax deploys by hand (Sane App Dev Standard, section 8: the shared deploy
 workflow comes once the app needs it). These are the same steps that workflow
@@ -219,7 +219,7 @@ curl -fsS https://demo.stax.team/api/v1/health
 Then in a browser:
 
 - **The demo loads:** <https://demo.stax.team/login> shows "Explore the demo".
-  `demo` / `demo` opens the admin's Tasks; "enter as" any crew member opens
+  "Enter as admin" opens the admin's Tasks; "Enter as" any crew member opens
   their Jobs.
 - **Sign-in works:** at <https://stax.team>, sign in with Google or an email
   link as the owner. Everyone signs in once again, because the session cookie
