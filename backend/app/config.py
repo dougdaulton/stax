@@ -39,11 +39,12 @@ class Settings(BaseSettings):
     # Signs in as admin the first time; everyone else needs an invite.
     owner_email: str | None = None
 
-    auth_google_id: str | None = None
-    auth_google_secret: str | None = None
-    # Kept at the path the Google OAuth client was registered with under Auth.js,
-    # so the existing client works without a console change.
-    google_redirect_path: str = "/api/auth/callback/google"
+    # AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET are Sane's Google client
+    # (app/sane_env.py fills Sane's names from them). Sane's Google sign-in
+    # comes back here: the path the Google client was registered with under
+    # Auth.js, so it works without a console change.
+    # Empty: Sane's own path (register that one with Google instead).
+    oauth_callback_path: str = "/api/auth/callback/{provider}"
 
     resend_api_key: str | None = None
     email_from: str = "Stax <noreply@stax.team>"
@@ -85,15 +86,6 @@ class Settings(BaseSettings):
     stax_group_name: str = "Stax"
     stax_persona_id: str = "default"
 
-    session_cookie_name: str = "sane_session"
-    session_ttl_days: int = 30
-    magic_link_minutes: int = 15
-    # Sign-in email limits, per rolling window: per address (counted in the
-    # database) and per client IP (counted in each worker's memory).
-    magic_link_window_minutes: int = 15
-    magic_link_max_per_email: int = 3
-    magic_link_max_per_ip: int = 10
-
     http_user_agent: str = "Stax/0.3 (+https://stax.team)"
 
     @field_validator("stax_lat", "stax_lon", mode="before")
@@ -121,14 +113,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _real_secret_on_https(self) -> Settings:
-        # The dev default signs the OAuth state cookie; never serve it publicly.
+        # The dev default would encrypt the in-app Anthropic key (when
+        # ENCRYPTION_KEY isn't set); never serve it publicly.
         if self.cookie_secure and self.auth_secret == DEV_SECRET:
             raise ValueError("AUTH_SECRET must be set when AUTH_URL is https")
         return self
-
-    @property
-    def google_enabled(self) -> bool:
-        return bool(self.auth_google_id and self.auth_google_secret)
 
     @property
     def email_enabled(self) -> bool:

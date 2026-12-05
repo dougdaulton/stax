@@ -61,7 +61,7 @@ async function signIn(page: Page, button: { name: string | RegExp }, to: RegExp)
 
 /** Signs in as the demo admin and waits for the master list. */
 async function enterAsAdmin(page: Page) {
-  await signIn(page, { name: "Enter as admin (demo / demo)" }, /\/tasks$/);
+  await signIn(page, { name: "Enter as admin" }, /\/tasks$/);
   await expect(page.getByRole("heading", { level: 1, name: "Tasks" })).toBeVisible();
 }
 
@@ -92,16 +92,16 @@ for (const theme of THEMES) {
     });
 
     test("login, a sign-in error", async ({ page }, testInfo) => {
-      await page.goto("/login?error=Verification");
+      await page.goto("/login?notice=oauth_invalid");
       // Next.js adds its own route announcer with role="alert", so match the message.
       await expect(
-        page.getByRole("alert").filter({ hasText: "invalid or has expired" }),
+        page.getByRole("alert").filter({ hasText: "Google sign-in didn't finish" }),
       ).toBeVisible();
       await expectNoViolations(page, testInfo, `login-error-${theme}`);
     });
 
     test("sign-in link page", async ({ page }, testInfo) => {
-      await page.goto("/login/verify?token=not-a-real-token");
+      await page.goto("/auth/verify?token=not-a-real-token");
       await expect(page.getByRole("heading", { name: "Finish signing in" })).toBeVisible();
       await expectNoViolations(page, testInfo, `verify-${theme}`);
     });

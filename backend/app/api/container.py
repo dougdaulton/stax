@@ -14,7 +14,6 @@ from ..config import Settings
 from ..domain.access import AccessPolicy
 from ..domain.clock import Clock, SystemClock
 from ..domain.ports import Mailer, Notifier
-from .ratelimit import SlidingWindowLimiter
 
 
 @dataclass
@@ -28,7 +27,6 @@ class Container:
     # database), unless a test overrides it here.
     notifier: Notifier | None
     policy: AccessPolicy
-    signin_ip_limiter: SlidingWindowLimiter
     _group_id: str | None = field(default=None, init=False)
 
     @classmethod
@@ -48,9 +46,6 @@ class Container:
             clock=SystemClock(settings.stax_timezone),
             mailer=mailer,
             notifier=None,
-            signin_ip_limiter=SlidingWindowLimiter(
-                settings.magic_link_max_per_ip, settings.magic_link_window_minutes * 60
-            ),
             policy=AccessPolicy(owner_email=settings.owner_email),
         )
         parts.update(overrides)

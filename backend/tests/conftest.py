@@ -115,8 +115,9 @@ def fresh_postgres(base_url: str, name: str) -> str:
 # clock, and people signed in by role.
 
 import httpx  # noqa: E402
+from sane_core.auth.service import create_session, create_user  # noqa: E402
+from sane_core.database import reset_engine  # noqa: E402
 
-from app.adapters.sql.auth_store import SessionStore  # noqa: E402
 from app.adapters.sql.tables import UserRow  # noqa: E402
 from app.adapters.standalone.mail import LogMailer  # noqa: E402
 from app.adapters.standalone.notify import LogNotifier  # noqa: E402
@@ -133,7 +134,18 @@ def make_settings(url: str, **kw) -> Settings:
 
 
 @pytest.fixture
-async def app(database_url):
+async def sane_database(monkeypatch, database_url):
+    """Point Sane's own settings and engine (its /api/v1/auth routes) at the test database."""
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    sane_settings.cache_clear()
+    await reset_engine()
+    yield database_url
+    await reset_engine()
+    sane_settings.cache_clear()
+
+
+@pytest.fixture
+async def app(sane_database, database_url):
     """The API over a fresh database. ``app.state.container`` has the fakes:
     ``.clock`` (FixedClock, 2026-07-15 17:00 UTC), ``.mailer`` (LogMailer, ``.sent``),
     ``.notifier`` (LogNotifier, ``.sent``)."""
@@ -167,7 +179,12 @@ async def tx(application):
 
 
 class Household:
-    """Make people and sign them in, straight through the database."""
+    """Make people and sign them in, straight through the database.
+
+    Signing in is what a finished Sane sign-in leaves: a Sane account with a
+    proved email, and a Sane session for it. The person is linked to the
+    account on their first request, as a real first visit does.
+    """
 
     def __init__(self, application) -> None:
         self.app = application
@@ -189,14 +206,30 @@ class Household:
             user_id = row.id
         return user_id
 
-    async def client_for(self, user_id: str) -> httpx.AsyncClient:
-        from datetime import timedelta
+    async def account_for(self, user_id: str) -> str:
+        """The person's Sane account (made, with a proved email, the first time)."""
+        async with tx(self.app) as s:
+            person = await s.get(UserRow, user_id)
+            assert person is not None and person.email, "only a person with an email signs in"
+            if person.account_id is None:
+                person.account_id = (
+                    await create_user(s, email=person.email, email_verified=True)
+                ).id
+            return person.account_id
+
+    async def session_for_account(self, account_id: str) -> httpx.AsyncClient:
+        from sane_core.auth.models import User
 
         async with tx(self.app) as s:
-            token = await SessionStore(s, timedelta(days=1)).create(user_id)
+            account = await s.get(User, account_id)
+            assert account is not None
+            _session, token = await create_session(s, user=account)
         c = client(self.app)
         c.cookies.set("sane_session", token)
         return c
+
+    async def client_for(self, user_id: str) -> httpx.AsyncClient:
+        return await self.session_for_account(await self.account_for(user_id))
 
     def scope(self, user_id: str) -> Scope:
         return Scope(user_id=user_id, tenant_id=TENANT, persona_id=PERSONA)
@@ -205,3 +238,45 @@ class Household:
 @pytest.fixture
 def household(app) -> Household:
     return Household(app)
+
+
+# ------------------------------------------------- signing in through Sane
+
+
+class Outbox:
+    """Sane's emailed-link sender, swapped for one that keeps the links."""
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, str]] = []
+
+    async def send(self, to: str, link: str) -> None:
+        self.sent.append((to, link))
+
+    def token_for(self, email: str) -> str | None:
+        from urllib.parse import parse_qs, urlsplit
+
+        links = [link for to, link in self.sent if to == email.strip().lower()]
+        if not links:
+            return None
+        return parse_qs(urlsplit(links[-1]).query)["token"][0]
+
+
+@pytest.fixture
+def outbox(monkeypatch) -> Outbox:
+    from sane_core.plugins.builtin.oauth_connect import magic_link as sane_magic_link
+    from sane_core.security.ratelimit import reset_rate_limits
+
+    reset_rate_limits()
+    sane_magic_link.reset_rate_limiters()
+    box = Outbox()
+    monkeypatch.setattr(sane_magic_link, "get_magic_link_provider", lambda _settings: box)
+    return box
+
+
+async def email_sign_in(c: httpx.AsyncClient, outbox: Outbox, email: str) -> httpx.Response:
+    """Sign in with Sane's emailed link, as the login page does."""
+    r = await c.post("/api/v1/auth/magic-link/request", json={"email": email})
+    assert r.status_code == 202, r.text
+    token = outbox.token_for(email)
+    assert token, f"no link sent to {email}"
+    return await c.post("/api/v1/auth/magic-link/verify", json={"token": token})

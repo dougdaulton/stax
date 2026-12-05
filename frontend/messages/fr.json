@@ -58,9 +58,7 @@
         "badge": "Démo",
         "title": "Découvrez la démo",
         "intro": "Tout ici est fictif. Connectez-vous en tant qu’administrateur ou entrez directement sous l’identité de n’importe quel membre de l’équipe.",
-        "username": "Nom d’utilisateur de la démo",
-        "password": "Mot de passe de la démo",
-        "enterAsAdmin": "Entrer en tant qu’administrateur (demo / demo)",
+        "enterAsAdmin": "Entrer comme administrateur",
         "orEnterAs": "ou entrez en tant que",
         "unnamed": "Sans nom"
       },
@@ -71,15 +69,15 @@
       "noMethod": "Aucune méthode de connexion n’est encore configurée. L’administrateur doit configurer Google OAuth ou la connexion par e-mail.",
       "inviteOnly": "Stax fonctionne uniquement sur invitation. Besoin d’un accès ? Demandez une invitation au propriétaire.",
       "error": {
-        "AccessDenied": "Il vous faut une invitation pour rejoindre Stax. Demandez au propriétaire de vous en envoyer une.",
-        "Verification": "Ce lien de connexion n’est pas valide ou a expiré. Demandez-en un nouveau ci-dessous.",
-        "OAuthCallback": "La connexion avec Google n’a pas abouti. Veuillez réessayer.",
-        "RateLimited": "Trop d’e-mails de connexion envoyés d’ici. Attendez quelques minutes et réessayez.",
-        "InvalidEmail": "Veuillez saisir une adresse e-mail valide.",
-        "DemoAuth": "Utilisez demo / demo pour entrer en tant qu’administrateur.",
-        "DemoNotReady": "La démo charge encore ses données ; actualisez dans un instant.",
+        "DemoNotReady": "La démo charge encore ses données. Actualisez dans un instant.",
+        "not_a_member": "Vous êtes connecté, mais il vous faut une invitation pour rejoindre Stax. Demandez-en une au propriétaire.",
+        "oauth_cancelled": "La connexion avec Google a été annulée. Réessayez quand vous voulez.",
+        "oauth_invalid": "La connexion avec Google n'a pas abouti. Veuillez réessayer.",
+        "oauth_rejected": "Ce compte Google ne peut pas se connecter ici. Demandez une invitation au propriétaire.",
+        "account_deleted": "Ce compte a été supprimé. Demandez une nouvelle invitation au propriétaire si besoin.",
         "other": "Un problème est survenu lors de la connexion. Veuillez réessayer."
-      }
+      },
+      "useOtherAccount": "Se connecter avec un autre compte"
     },
     "verify": {
       "title": "Terminer la connexion",
@@ -97,12 +95,7 @@
       "titleNamed": "{name}, une invitation vous attend",
       "body": "{inviter} vous invite sur <strong>Stax</strong>, l’endroit où vos missions sont attribuées, suivies et payées. Connectez-vous pour accepter.",
       "theOwner": "Le propriétaire",
-      "emailLabel": "Votre e-mail",
-      "error": {
-        "InvalidEmail": "Veuillez saisir une adresse e-mail valide.",
-        "RateLimited": "Trop d’e-mails de connexion envoyés d’ici. Attendez quelques minutes et réessayez.",
-        "other": "Un problème est survenu. Veuillez réessayer."
-      }
+      "emailLabel": "Votre e-mail"
     },
     "settings": {
       "title": "Paramètres",
@@ -148,6 +141,13 @@
       "enable": "Activer les notifications",
       "enableFailed": "Impossible d’activer les notifications. Veuillez réessayer.",
       "disableFailed": "Impossible de désactiver les notifications. Veuillez réessayer."
+    },
+    "signIn": {
+      "failed": "Un problème est survenu lors de la connexion. Veuillez réessayer.",
+      "tooMany": "Trop de tentatives depuis ici. Attendez quelques minutes et réessayez.",
+      "invalidEmail": "Veuillez saisir une adresse e-mail valide.",
+      "expired": "Ce lien de connexion n'est pas valide ou a expiré. Demandez-en un nouveau sur la page de connexion.",
+      "notAllowed": "Cette adresse ne peut pas se connecter ici. Demandez une invitation au propriétaire."
     }
   }
 }

@@ -14,15 +14,18 @@ Stax on Sane has the same tables and columns in the ``stax`` schema, so the
 import copies them table by table: every column the old table and the new one
 share, with naive timestamps read as UTC, and every household row moved into
 Stax's group (a row in ``sane.tenants``, ``STAX_GROUP``) and persona
-(``STAX_PERSONA_ID``). People stay in Stax's own ``users`` table, as sign-in
-is still Stax's own. Ids are kept as they are, so every link between rows (the
-task ids inside day sheets, payments and claims, series ids, media URLs) still
-holds; rows made after the move get UUIDv7 ids. On a Next.js database a person
+(``STAX_PERSONA_ID``). People stay in Stax's ``users`` table, the household's
+people (crew who never sign in among them), with no Sane account yet: each is
+linked to one the first time they sign in with that email. Ids are kept as
+they are, so every link between rows (the task ids inside day sheets,
+payments and claims, series ids, media URLs) still holds; rows made after the
+move get UUIDv7 ids. On a Next.js database a person
 with an Auth.js account counts as signed in before (``email_verified``), as the
 Python app's own conversion did.
 
 Not carried: sessions and sign-in links (``auth_sessions``,
-``magic_link_tokens`` and Auth.js's tables), so everyone signs in again.
+``magic_link_tokens`` and Auth.js's tables), so everyone signs in again,
+through Sane.
 Uploaded files live outside the database (``UPLOADS_DIR``): copy that folder
 across by hand.
 
@@ -62,8 +65,6 @@ from .base import SCHEMA, Base, new_uuid
 # Held for the import's transaction, so two runs at once can't both write.
 LOCK_KEY = 0x7374617869  # "staxi"
 
-# Stax's tables that the import leaves empty: sign-in state, made fresh on Sane.
-NOT_CARRIED = ("auth_sessions", "magic_link_tokens")
 # Old sign-in tables that aren't carried (the Python app's, then Auth.js's).
 OLD_SIGN_IN = ("auth_sessions", "magic_link_tokens", "accounts", "sessions", "verification_tokens")
 # The old Python track's revisions, as recorded in public.alembic_version.
@@ -104,7 +105,7 @@ def _utc(value: Any) -> Any:
 
 def carried_tables() -> list[Table]:
     """Stax's tables the import fills, parents before children."""
-    return [t for t in Base.metadata.sorted_tables if t.name not in NOT_CARRIED]
+    return list(Base.metadata.sorted_tables)
 
 
 # -- the old database ------------------------------------------------------------

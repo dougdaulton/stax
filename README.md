@@ -16,7 +16,7 @@ Or run the same demo yourself in one command (Docker, no accounts or keys):
 
 ```bash
 docker compose -f deploy/compose.yml -f deploy/compose.demo.yml up --build
-# open http://localhost:3000 and sign in as demo / demo
+# open http://localhost:3000 and press Enter as admin
 ```
 
 ---
@@ -147,11 +147,12 @@ any `.env*` file but the template, or if the template holds a value.
 
 | Variable | What it's for |
 |---|---|
-| `AUTH_SECRET` | Signs the OAuth state cookie; also the fallback key for the saved Anthropic key. Required whenever the site is https. |
+| `AUTH_SECRET` | The fallback key for the saved Anthropic key (sign-in is Sane's, on `SECRET_KEY`). Required whenever the site is https. |
 | `OWNER_EMAIL` | The admin account: whoever signs in with it first becomes admin. |
 | `POSTGRES_PASSWORD` | The production database password. |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | Google OAuth client. Redirect URI `https://<site>/api/auth/callback/google`. |
 | `RESEND_API_KEY` | Emailed sign-in links, invites and notifications. |
+| `SIGNUP` / `ALLOWED_EMAILS` | Optional: who may make an account. `open` (default) lets anyone with a proved email make one, but only the owner, the household and invited people get into Stax; `allowlist` limits accounts to `OWNER_EMAIL` and `ALLOWED_EMAILS`. |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Web push to phones. |
 | `ANTHROPIC_API_KEY` | Optional: the assistant. An admin can also save one in Settings. |
 | `ENCRYPTION_KEY` | Optional: encrypts the key saved in Settings (falls back to `AUTH_SECRET`). |

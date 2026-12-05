@@ -159,9 +159,6 @@ msgstr "File is empty"
 msgid "stax.error.file_missing"
 msgstr "Missing file"
 
-msgid "stax.error.google_not_configured"
-msgstr "Google sign-in isn't configured"
-
 msgid "stax.error.image_too_large"
 msgstr "Image is too large"
 
@@ -542,3 +539,6 @@ msgstr "Check the Anthropic key in Settings"
 
 msgid "stax.hint.check_ai_model"
 msgstr "Check the model name in Settings"
+
+msgid "stax.role.captain"
+msgstr "Captain"

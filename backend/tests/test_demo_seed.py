@@ -97,14 +97,14 @@ async def test_lived_in_data(demo_app):
 async def test_demo_login_and_personas(demo_app):
     await _seed(demo_app)
     async with client(demo_app) as c:
-        personas = (await c.get("/api/v1/auth/demo/personas")).json()
+        personas = (await c.get("/api/v1/demo/people")).json()
         names = {p["name"] for p in personas}
         assert len(personas) == 10 and "Dana Rivera" not in names
         assert {"Sam Rivera", "Cal Nguyen", "Luz Marín"} <= names
 
-        r = await c.post("/api/v1/auth/demo", data={"username": "demo", "password": "demo"})
+        r = await c.post("/api/v1/demo/enter")
         assert r.status_code == 303 and r.headers["location"] == "/tasks"
-        me = (await c.get("/api/v1/auth/me")).json()
+        me = (await c.get("/api/v1/me")).json()
         assert me["name"] == "Dana Rivera" and me["role"] == "admin" and me["family"] is True
         # The admin's projects and the work-day planner are populated.
         listed = (await c.get("/api/v1/projects")).json()
@@ -114,6 +114,6 @@ async def test_demo_login_and_personas(demo_app):
 
     luz = next(p for p in personas if p["name"] == "Luz Marín")
     async with client(demo_app) as c:
-        r = await c.post("/api/v1/auth/demo", data={"userId": luz["id"]})
+        r = await c.post("/api/v1/demo/enter", data={"userId": luz["id"]})
         assert r.status_code == 303 and r.headers["location"] == "/jobs"
         assert [p["name"] for p in (await c.get("/api/v1/projects")).json()] == ["Kitchen Refresh"]

@@ -18,10 +18,11 @@ Open http://localhost:3000. No accounts, keys or 1Password needed.
 
 ## What demo mode changes
 
-- **Sign-in:** Google and email sign-in are replaced by a demo login that only
-  exists when `DEMO=1` (`POST /api/v1/auth/demo`): `demo` / `demo` enters as the
-  household's admin, and one tap enters as any seeded crew member (captains,
-  the kids, hired helpers).
+- **Sign-in:** Google and email sign-in are off, and one tap enters as the
+  household's admin or any seeded crew member (captains, the kids, hired
+  helpers). That only exists when `DEMO=1` (`POST /api/v1/demo/enter`): each
+  seeded person gets a Sane account the first time and a Sane session, with no
+  two-step sign-in.
 - **Data:** on start the API runs `seed_demo()` once (a `demo_seeded` marker in
   `settings` makes it idempotent): about eight weeks of history across tasks,
   assignments, earnings, chores and allowance, the job pool, projects and

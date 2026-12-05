@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
  * backend's, on every API call: a forged cookie gets past this redirect but
  * never past the backend.
  */
-const PUBLIC_EXACT = new Set(["/", "/login", "/login/verify"]);
+const PUBLIC_EXACT = new Set(["/", "/login", "/auth/verify"]);
 // /api/* is proxied to the backend, which does its own auth; /invite/* is
 // where an invited person lands before they have an account.
 const PUBLIC_PREFIXES = ["/api/", "/invite/"];

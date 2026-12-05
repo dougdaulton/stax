@@ -4,9 +4,9 @@ The tables and columns are the ones the Next.js app created with Drizzle, on
 Sane's conventions and Sane's own mixins: UUIDv7 ``varchar(36)`` ids,
 timezone-aware timestamps, plain-text enums with CHECK constraints, and
 ``tenant_id`` (a foreign key to the household's group in ``sane.tenants``) +
-``persona_id`` on the rows a household owns. Identity (users, sessions,
-sign-in tokens) and instance settings sit above tenancy, as in Sane; they stay
-Stax's own until sign-in moves onto Sane's.
+``persona_id`` on the rows a household owns. People and instance settings sit
+above tenancy, as in Sane. Sign-in is Sane's: sessions and sign-in links are
+Sane's tables, and a person who signs in points at their Sane account.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from __future__ import annotations
 import datetime as dt
 from typing import Any
 
+from sane_core.auth.models import User as SaneUser
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -89,10 +90,12 @@ MEDIA_ROLES = ("instruction", "proof")
 
 
 class UserRow(Base, UUIDMixin):
-    """People. Not tenant-scoped: like Sane's ``users``, identity sits above tenancy.
+    """The household's people. Not tenant-scoped: like Sane's ``users``, they sit above tenancy.
 
-    ``role`` is the household role (admin, captain, member); in Sane it becomes
-    the tenant membership's role.
+    Someone who signs in has a Sane account (``account_id``); crew added by name
+    only have none. ``role`` is the household role (admin, captain, member); it
+    is mirrored onto the account's membership of Stax's group (``admin``,
+    ``stax.captain``, ``member``, see app/roles.py).
     """
 
     __tablename__ = "users"
@@ -114,33 +117,12 @@ class UserRow(Base, UUIDMixin):
     notify_pref: Mapped[str] = mapped_column(String(20), nullable=False, default="email")
     google_tasks_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     deactivated_at: Mapped[dt.datetime | None] = mapped_column(TZ)
-    created_at: Mapped[dt.datetime] = _created()
-
-
-class SessionRow(Base, UUIDMixin):
-    """Server-side sessions (Sane's model): only a SHA-256 of the token is stored."""
-
-    __tablename__ = "auth_sessions"
-
-    user_id: Mapped[str] = mapped_column(
-        ID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    # The person's Sane account (``sane.users``), set when they first sign in.
+    # None for someone who never has (crew added by name only). Deleting the
+    # account leaves the person and their history.
+    account_id: Mapped[str | None] = mapped_column(
+        ID, ForeignKey(SaneUser.__table__.c.id, ondelete="SET NULL"), unique=True
     )
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    expires_at: Mapped[dt.datetime] = mapped_column(TZ, nullable=False)
-    user_agent: Mapped[str | None] = mapped_column(String(500))
-    ip_address: Mapped[str | None] = mapped_column(String(45))
-    created_at: Mapped[dt.datetime] = _created()
-
-
-class MagicLinkRow(Base, UUIDMixin):
-    """Single-use email sign-in tokens, stored hashed (Sane's model)."""
-
-    __tablename__ = "magic_link_tokens"
-
-    email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
-    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
-    expires_at: Mapped[dt.datetime] = mapped_column(TZ, nullable=False)
-    used_at: Mapped[dt.datetime | None] = mapped_column(TZ)
     created_at: Mapped[dt.datetime] = _created()
 
 

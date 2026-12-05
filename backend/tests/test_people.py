@@ -34,7 +34,16 @@ from app.domain.errors import Conflict
 from app.domain.models import Principal
 from app.domain.people import PeopleService
 
-from .conftest import OTHER_TENANT, PERSONA, TENANT, Household, client, make_settings, tx
+from .conftest import (
+    OTHER_TENANT,
+    PERSONA,
+    TENANT,
+    Household,
+    client,
+    email_sign_in,
+    make_settings,
+    tx,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -132,14 +141,12 @@ async def test_add_people_pending_and_tracked(app, household):
     await c.aclose()
 
 
-async def test_pre_approved_member_signs_in_as_themselves(app, household):
+async def test_pre_approved_member_signs_in_as_themselves(app, household, outbox):
     _, c = await _admin(household)
     pat = (await c.post("/api/v1/people", json={"name": "Pat", "email": "pat@example.com"})).json()
     async with client(app) as visitor:
-        await visitor.post("/api/v1/auth/magic-link", data={"email": "pat@example.com"})
-        token = re.search(r"token=([0-9a-f]{64})", app.state.container.mailer.sent[-1]["html"])[1]
-        await visitor.post("/api/v1/auth/magic-link/consume", data={"token": token})
-        assert (await visitor.get("/api/v1/auth/me")).json()["id"] == pat["id"]
+        await email_sign_in(visitor, outbox, "pat@example.com")
+        assert (await visitor.get("/api/v1/me")).json()["id"] == pat["id"]
     people = {p["id"]: p for p in (await c.get("/api/v1/people")).json()}
     assert people[pat["id"]]["pending"] is False
     await c.aclose()
@@ -508,7 +515,7 @@ async def test_invite_validation(app, household):
     await c.aclose()
 
 
-async def test_invite_list_statuses_expiry_and_revoke(app, household):
+async def test_invite_list_statuses_expiry_and_revoke(app, household, outbox):
     _, c = await _admin(household)
     clock = app.state.container.clock
     first = (
@@ -526,18 +533,14 @@ async def test_invite_list_statuses_expiry_and_revoke(app, household):
     assert listed[1]["status"] == "expired" and listed[1]["acceptUrl"] is None
     old_token = first["acceptUrl"].rsplit("/", 1)[1]
     async with client(app) as anon:
-        assert (await anon.get(f"/api/v1/auth/invite/{old_token}")).json()["status"] == "expired"
+        assert (await anon.get(f"/api/v1/invite-links/{old_token}")).json()["status"] == "expired"
 
     # The new one is accepted by signing in with its link.
     new_token = second["acceptUrl"].rsplit("/", 1)[1]
     async with client(app) as visitor:
-        await visitor.post(
-            "/api/v1/auth/magic-link", data={"email": "new@example.com", "invite": new_token}
-        )
-        token = re.search(r"token=([0-9a-f]{64})", app.state.container.mailer.sent[-1]["html"])[1]
-        visitor.cookies.set("stax_invite", new_token)
-        await visitor.post("/api/v1/auth/magic-link/consume", data={"token": token})
-        assert (await visitor.get("/api/v1/auth/me")).json()["name"] == "New"
+        assert (await visitor.post(f"/api/v1/invite-links/{new_token}/hold")).status_code == 204
+        await email_sign_in(visitor, outbox, "new@example.com")
+        assert (await visitor.get("/api/v1/me")).json()["name"] == "New"
     listed = (await c.get("/api/v1/invites")).json()["invites"]
     assert listed[0]["status"] == "accepted" and listed[0]["acceptUrl"] is None
     assert listed[0]["acceptedAt"] is not None
@@ -549,7 +552,7 @@ async def test_invite_list_statuses_expiry_and_revoke(app, household):
     assert (await c.delete(f"/api/v1/invites/{third['invite']['id']}")).status_code == 200
     third_token = third["acceptUrl"].rsplit("/", 1)[1]
     async with client(app) as anon:
-        assert (await anon.get(f"/api/v1/auth/invite/{third_token}")).json()["status"] == "invalid"
+        assert (await anon.get(f"/api/v1/invite-links/{third_token}")).json()["status"] == "invalid"
     assert (await c.delete(f"/api/v1/invites/{third['invite']['id']}")).status_code == 404
     (revoked,) = await _audit(app, "invite.revoked")
     assert revoked.meta == {"name": "Maybe"}

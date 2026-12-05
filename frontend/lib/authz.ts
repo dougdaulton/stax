@@ -4,10 +4,11 @@ import { ApiError } from "@/lib/api/client";
 import { serverApi } from "@/lib/api/server";
 
 /**
- * The signed-in person, from the Python backend's GET /api/v1/auth/me.
- * Sessions are the backend's httpOnly cookie; every rule (admin-only, owner of
- * the task, family circle) is enforced again by the backend on each call, so
- * these helpers only decide what a screen shows and where it redirects.
+ * The signed-in person, from the backend's GET /api/v1/me.
+ * Sane signs people in and holds the session (its httpOnly cookie); Stax says
+ * who in the household that account is. Every rule (admin-only, owner of the
+ * task, family circle) is enforced again by the backend on each call, so these
+ * helpers only decide what a screen shows and where it redirects.
  */
 export type Role = "admin" | "captain" | "member";
 
@@ -25,13 +26,28 @@ export type SessionUser = {
   assistantEnabled: boolean;
 };
 
-export async function getCurrentUser(): Promise<SessionUser | null> {
+export type SignInState = {
+  /** The household person, or null. */
+  user: SessionUser | null;
+  /** Signed in to Sane, but not one of the household's people (no invite). */
+  notAMember: boolean;
+};
+
+export async function signInState(): Promise<SignInState> {
   try {
-    return await serverApi<SessionUser>("/api/v1/auth/me");
+    return { user: await serverApi<SessionUser>("/api/v1/me"), notAMember: false };
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401) return null;
+    if (err instanceof ApiError && err.status === 401) return { user: null, notAMember: false };
+    if (err instanceof ApiError && err.code === "not_a_member") {
+      return { user: null, notAMember: true };
+    }
     throw err;
   }
+}
+
+/** The household person, or null (signed out, or signed in without a place). */
+export async function getCurrentUser(): Promise<SessionUser | null> {
+  return (await signInState()).user;
 }
 
 /** The signed-in person, or a redirect to /login. */
@@ -56,14 +72,24 @@ export function userCanUseAssistant(user: { role?: string | null }): boolean {
   return user.role === "admin" || user.role === "captain";
 }
 
-export type Providers = { demo: boolean; google: boolean; email: boolean };
+/** The sign-in methods Sane offers (GET /api/v1/auth/providers). */
+type SaneProviders = { magic_link: boolean; oauth: string[] };
 
-export function signInProviders(): Promise<Providers> {
-  return serverApi<Providers>("/api/v1/auth/providers");
+export type Providers = { google: boolean; email: boolean };
+
+export async function signInProviders(): Promise<Providers> {
+  const p = await serverApi<SaneProviders>("/api/v1/auth/providers");
+  return { google: p.oauth.includes("google"), email: p.magic_link };
 }
 
 export type DemoPersona = { id: string; name: string | null; role: Role };
 
-export function demoPersonas(): Promise<DemoPersona[]> {
-  return serverApi<DemoPersona[]>("/api/v1/auth/demo/personas");
+/** The demo's people to enter as, or null when this isn't a demo site. */
+export async function demoPersonas(): Promise<DemoPersona[] | null> {
+  try {
+    return await serverApi<DemoPersona[]>("/api/v1/demo/people");
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
 }

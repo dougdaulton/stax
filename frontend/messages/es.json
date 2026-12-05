@@ -58,9 +58,7 @@
         "badge": "Demo",
         "title": "Explora la demo",
         "intro": "Todo aquí es ficticio. Entra como administrador o directamente como cualquier miembro del equipo.",
-        "username": "Usuario de la demo",
-        "password": "Contraseña de la demo",
-        "enterAsAdmin": "Entrar como administrador (demo / demo)",
+        "enterAsAdmin": "Entrar como administrador",
         "orEnterAs": "o entra como",
         "unnamed": "Sin nombre"
       },
@@ -71,15 +69,15 @@
       "noMethod": "Todavía no hay ningún método de inicio de sesión configurado. El administrador debe configurar Google OAuth o el inicio de sesión por correo.",
       "inviteOnly": "Stax funciona solo con invitación. ¿Necesitas acceso? Pide una invitación al propietario.",
       "error": {
-        "AccessDenied": "Necesitas una invitación para unirte a Stax. Pide al propietario que te envíe una.",
-        "Verification": "Ese enlace para iniciar sesión no es válido o caducó. Pide uno nuevo abajo.",
-        "OAuthCallback": "El inicio de sesión con Google no terminó. Inténtalo de nuevo.",
-        "RateLimited": "Demasiados correos de inicio de sesión desde aquí. Espera unos minutos e inténtalo de nuevo.",
-        "InvalidEmail": "Escribe un correo electrónico válido.",
-        "DemoAuth": "Usa demo / demo para entrar como administrador.",
-        "DemoNotReady": "La demo todavía está cargando sus datos; actualiza en un momento.",
+        "DemoNotReady": "La demo todavía está cargando sus datos. Actualiza en un momento.",
+        "not_a_member": "Has iniciado sesión, pero necesitas una invitación para unirte a Stax. Pídele una al propietario.",
+        "oauth_cancelled": "Se canceló el inicio de sesión con Google. Inténtalo de nuevo cuando quieras.",
+        "oauth_invalid": "El inicio de sesión con Google no terminó. Inténtalo de nuevo.",
+        "oauth_rejected": "Esa cuenta de Google no puede iniciar sesión aquí. Pídele una invitación al propietario.",
+        "account_deleted": "Esa cuenta fue eliminada. Pídele una nueva invitación al propietario si la necesitas.",
         "other": "Algo salió mal al iniciar sesión. Inténtalo de nuevo."
-      }
+      },
+      "useOtherAccount": "Iniciar sesión con otra cuenta"
     },
     "verify": {
       "title": "Termina de iniciar sesión",
@@ -97,12 +95,7 @@
       "titleNamed": "{name}, tienes una invitación",
       "body": "{inviter} te invitó a <strong>Stax</strong>, el lugar donde tus trabajos se asignan, se siguen y se pagan. Inicia sesión para aceptar.",
       "theOwner": "El propietario",
-      "emailLabel": "Tu correo",
-      "error": {
-        "InvalidEmail": "Escribe un correo electrónico válido.",
-        "RateLimited": "Demasiados correos de inicio de sesión desde aquí. Espera unos minutos e inténtalo de nuevo.",
-        "other": "Algo salió mal. Inténtalo de nuevo."
-      }
+      "emailLabel": "Tu correo"
     },
     "settings": {
       "title": "Ajustes",
@@ -148,6 +141,13 @@
       "enable": "Activar notificaciones",
       "enableFailed": "No se pudieron activar las notificaciones. Inténtalo de nuevo.",
       "disableFailed": "No se pudieron desactivar las notificaciones. Inténtalo de nuevo."
+    },
+    "signIn": {
+      "failed": "Algo salió mal al iniciar sesión. Inténtalo de nuevo.",
+      "tooMany": "Demasiados intentos desde aquí. Espera unos minutos e inténtalo de nuevo.",
+      "invalidEmail": "Introduce una dirección de correo válida.",
+      "expired": "Ese enlace de inicio de sesión no es válido o ha caducado. Pide uno nuevo en la página de inicio de sesión.",
+      "notAllowed": "Esa dirección no puede iniciar sesión aquí. Pídele una invitación al propietario."
     }
   }
 }

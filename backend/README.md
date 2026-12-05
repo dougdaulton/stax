@@ -3,9 +3,9 @@
 Python owns Stax's logic: the task list and its rules (urgency, the Eisenhower
 and Triage matrices, recurrence, quick add, scoring), assignment to people and
 teams, the job pool, chores and allowance, payments, comments and photos,
-projects and work days, the roadmap, the assistant, notifications, sign-in and
-invites. The Next.js app in `../frontend/` only renders screens and calls this
-API (it proxies `/api/*` here).
+projects and work days, the roadmap, the assistant, notifications, invites and
+who gets in (signing in is Sane's). The Next.js app in `../frontend/` only
+renders screens and calls this API (it proxies `/api/*` here).
 
 ```
 app/
@@ -15,7 +15,7 @@ app/
     rules.py   urgency, matrices, recurrence, quick add, scoring
     ports.py   what the domain needs from outside (Protocols)
   adapters/
-    sql/         SQLAlchemy repositories, sessions, magic links, demo seed
+    sql/         SQLAlchemy repositories, demo seed
     standalone/  Resend mail, web push, BlueBubbles, weather, Anthropic
   api/         FastAPI: /api/v1 routers, error envelope, dependencies
 alembic/       Stax's migration track, in the stax schema (Sane's track runs first)
