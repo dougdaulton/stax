@@ -89,12 +89,19 @@ ID>` (from `op vault list`), and leave every key empty. Each is fetched from
 | `POSTGRES_PASSWORD` | `stax-prod-postgres` (password) |
 | `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET` | `stax-prod-google-oauth` (username / credential) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | `stax-prod-vapid` (username / credential) |
+| `SECRET_KEY` | `stax-prod-secret-key` (credential): new, `python3 -c "import secrets; print(secrets.token_urlsafe(48))"` |
+| `CONNECTIONS_MASTER_KEY` | `stax-prod-connections-master-key` (credential): new, `python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"` |
 | optional: `RESEND_API_KEY`, `ANTHROPIC_API_KEY`, `ENCRYPTION_KEY`, `BLUEBUBBLES_URL`, `BLUEBUBBLES_PASSWORD`, `BLUEBUBBLES_GROUP_GUID` | `stax-prod-resend-api-key` and so on; skipped if the item doesn't exist |
 
 Use the old values from step 1:
 
 - `AUTH_SECRET` **must be the old one** (unless `ENCRYPTION_KEY` was set):
-  an Anthropic key saved on the Settings page is encrypted with it.
+  an Anthropic key saved on the Settings page is encrypted with it. On first
+  start the backend moves that key into its Sane Connection (or takes
+  `ANTHROPIC_API_KEY`, if set), and from then on reads it only from there.
+- `SECRET_KEY` and `CONNECTIONS_MASTER_KEY` are new (Sane's). Sane won't start
+  without them. `CONNECTIONS_MASTER_KEY` encrypts the Anthropic key: keep a copy
+  in 1Password, because a new one means saving the key on Settings again.
 - `POSTGRES_PASSWORD` **must be the old database's password**: the copied
   volume keeps it.
 - `VAPID_*` must be the old pair, or every phone has to turn notifications on
@@ -200,12 +207,16 @@ demo() { docker compose -f compose.yml -f compose.demo.yml -f compose.demo-traef
 export BACKEND_IMAGE=ghcr.io/dougdaulton/stax-backend:$IMAGE_TAG
 export FRONTEND_IMAGE=ghcr.io/dougdaulton/stax-frontend:$IMAGE_TAG
 export AUTH_SECRET="$(op read "op://<vault ID>/stax-demo-auth-secret/credential")"
+export SECRET_KEY="$(op read "op://<vault ID>/stax-demo-secret-key/credential")"
+export CONNECTIONS_MASTER_KEY="$(op read "op://<vault ID>/stax-demo-connections-master-key/credential")"
 demo pull
 demo up -d --remove-orphans
-unset AUTH_SECRET
+unset AUTH_SECRET SECRET_KEY CONNECTIONS_MASTER_KEY
 ```
 
-Make the `stax-demo-auth-secret` item once (any long random string). The old
+Make the `stax-demo-auth-secret`, `stax-demo-secret-key` and
+`stax-demo-connections-master-key` items once, made the same way as
+production's but never the same values. The old
 demo volume (`stax-demo_pgdata_demo`) and `websites/demo/uploads-demo` are no
 longer used; delete them when you like.
 

@@ -553,9 +553,8 @@ async def test_not_configured_is_a_clear_error(app, household):
         app.dependency_overrides.pop(assistant_model, None)
 
 
-async def test_not_configured_with_the_real_settings(app, household, monkeypatch):
-    # No key in the settings and nothing saved: the real dependency chain says so.
-    monkeypatch.setattr(app.state.container.settings, "anthropic_api_key", None)
+async def test_not_configured_with_the_real_settings(app, household):
+    # No Anthropic connection: the real dependency chain says so.
     owner = await household.person("Dana Owner", "admin")
     async with await household.client_for(owner) as c:
         r = await c.get("/api/v1/assistant/conversations")

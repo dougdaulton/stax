@@ -1,13 +1,14 @@
-"""The Anthropic key and model: from the environment, or saved (encrypted) on Settings.
+"""The household's Anthropic key and model, managed on Settings by an admin.
 
-The environment always wins, so a deploy-time key can't be silently replaced
-from the UI. The key itself never leaves the backend: the Settings screen only
-gets where it comes from (env, app, none) and the model.
+The key is a Sane Connection (adapters/sql/connections.py), behind the
+``KeyStore`` port: ``ANTHROPIC_API_KEY`` only fills it on first start. The key
+itself never leaves the backend: the Settings screen only gets whether there is
+one (app, none), whether one can be stored, and the model. The model stays an
+instance setting (``ANTHROPIC_MODEL`` wins over it).
 """
 
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, Protocol
@@ -16,17 +17,17 @@ from .clock import Clock
 from .errors import AdminRequired, ValidationFailed
 from .models import Principal, Scope
 from .ports import AuditLog
-from .secrets import SecretBox, SecretError
 
-log = logging.getLogger("stax.ai")
-
+# The old app's setting for its encrypted key (moved into the Connection on start).
 ANTHROPIC_KEY_SETTING = "anthropic_api_key"
 MODEL_SETTING = "anthropic_model"
 DEFAULT_MODEL = "claude-sonnet-4-6"
 
-KeySource = Literal["env", "app", "none"]
+KeySource = Literal["app", "none"]
 
-NO_ENCRYPTION = "Set ENCRYPTION_KEY in the environment first so the key can be stored encrypted."
+NO_ENCRYPTION = (
+    "Set CONNECTIONS_MASTER_KEY in the environment first so the key can be stored encrypted."
+)
 
 
 class SettingsStore(Protocol):
@@ -37,6 +38,24 @@ class SettingsStore(Protocol):
     async def put(self, key: str, value: str, at: datetime) -> None: ...
 
     async def delete(self, key: str) -> None: ...
+
+
+class KeyStore(Protocol):
+    """Where the household's Anthropic key is kept (a Sane Connection)."""
+
+    def can_store(self) -> bool:
+        """Whether a key can be stored (encryption is set up)."""
+        ...
+
+    async def exists(self) -> bool: ...
+
+    async def get(self) -> str | None:
+        """The key; None with none stored, or one that no longer decrypts."""
+        ...
+
+    async def put(self, api_key: str) -> None: ...
+
+    async def delete(self) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -50,16 +69,14 @@ class AiConfig:
     def __init__(
         self,
         store: SettingsStore,
-        box: SecretBox | None,
+        keys: KeyStore,
         *,
-        env_key: str | None,
         env_model: str | None,
         clock: Clock,
         audit: AuditLog,
     ) -> None:
         self.store = store
-        self.box = box
-        self.env_key = env_key
+        self.keys = keys
         self.env_model = env_model
         self.clock = clock
         self.audit = audit
@@ -67,18 +84,8 @@ class AiConfig:
     # ---- reads (the assistant uses key() and model()) ----
 
     async def key(self) -> str | None:
-        """The active key: env first, then the decrypted in-app value."""
-        if self.env_key:
-            return self.env_key
-        stored = await self.store.get(ANTHROPIC_KEY_SETTING)
-        if not stored or self.box is None:
-            return None
-        try:
-            return self.box.decrypt(stored)
-        except SecretError:
-            # A rotated ENCRYPTION_KEY/AUTH_SECRET: the admin just re-enters the key.
-            log.warning("stored Anthropic key does not decrypt with the current key")
-            return None
+        """The active key, or None."""
+        return await self.keys.get()
 
     async def model(self) -> str:
         return self.env_model or await self.store.get(MODEL_SETTING) or DEFAULT_MODEL
@@ -88,12 +95,8 @@ class AiConfig:
 
     async def status(self, user: Principal) -> AiKeyStatus:
         _admin(user)
-        model = await self.model()
-        can_store = self.box is not None
-        if self.env_key:
-            return AiKeyStatus("env", model, can_store)
-        stored = await self.store.get(ANTHROPIC_KEY_SETTING)
-        return AiKeyStatus("app" if stored else "none", model, can_store)
+        source: KeySource = "app" if await self.keys.exists() else "none"
+        return AiKeyStatus(source, await self.model(), self.keys.can_store())
 
     # ---- writes (admin only) ----
 
@@ -107,17 +110,16 @@ class AiConfig:
         m = (model or "").strip()
         if len(m) > 100:
             raise ValidationFailed("Invalid model", key="stax.error.ai_model_invalid")
-        if self.box is None:
+        if not self.keys.can_store():
             raise ValidationFailed(NO_ENCRYPTION, key="stax.error.ai_no_encryption")
-        now = self.clock.now()
-        await self.store.put(ANTHROPIC_KEY_SETTING, self.box.encrypt(key), now)
+        await self.keys.put(key)
         if m:
-            await self.store.put(MODEL_SETTING, m, now)
+            await self.store.put(MODEL_SETTING, m, self.clock.now())
         await self.audit.record(scope, "ai.key_saved", "settings", None)
 
     async def clear(self, scope: Scope, user: Principal) -> None:
         _admin(user)
-        await self.store.delete(ANTHROPIC_KEY_SETTING)
+        await self.keys.delete()
         await self.audit.record(scope, "ai.key_cleared", "settings", None)
 
 

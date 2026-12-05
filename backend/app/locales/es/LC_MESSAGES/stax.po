@@ -59,7 +59,7 @@ msgid "stax.error.ai_model_invalid"
 msgstr "Modelo no válido"
 
 msgid "stax.error.ai_no_encryption"
-msgstr "Primero define ENCRYPTION_KEY en el entorno para que la clave se guarde cifrada."
+msgstr "Primero define CONNECTIONS_MASTER_KEY en el entorno para que la clave se guarde cifrada."
 
 msgid "stax.error.already_assigned"
 msgstr "Ya está asignado: primero quita la asignación"

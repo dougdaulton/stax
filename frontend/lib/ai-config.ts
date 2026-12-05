@@ -1,12 +1,12 @@
 /**
- * The Anthropic key and model (server-only). The backend holds the key: from
- * the environment, or saved encrypted from the Settings page (the environment
- * always wins). The key itself never comes back to the screens, only where it
- * comes from and the model.
+ * The Anthropic key and model (server-only). The backend holds the key, saved
+ * encrypted from the Settings page (ANTHROPIC_API_KEY only fills it on first
+ * start). The key itself never comes back to the screens, only whether there
+ * is one and the model.
  */
 import { serverApi } from "@/lib/api/server";
 
-export type AiKeySource = "env" | "app" | "none";
+export type AiKeySource = "app" | "none";
 
 export type AiKeyStatus = {
   source: AiKeySource;
@@ -14,7 +14,7 @@ export type AiKeyStatus = {
   canStoreInApp: boolean;
 };
 
-/** Whether the assistant is usable at all (a key resolves from env or app). */
+/** Whether the assistant is usable at all (a saved key that decrypts). */
 export async function isAiConfigured(): Promise<boolean> {
   const res = await serverApi<{ configured: boolean }>("/api/v1/settings/ai/configured");
   return res.configured;
@@ -38,7 +38,7 @@ export async function saveAnthropicKey(rawKey: string, model?: string | null): P
   });
 }
 
-/** Remove the in-app key (the env key, if any, still applies). */
+/** Remove the saved key. */
 export async function clearAnthropicKey(): Promise<void> {
   await serverApi("/api/v1/settings/ai", { method: "DELETE" });
 }

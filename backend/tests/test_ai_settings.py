@@ -1,15 +1,21 @@
-"""The Settings AI-key card: AES-256-GCM compatible with the old lib/crypto.ts, env wins,
-admin only, and the key never comes back out of the API."""
+"""The Settings AI-key card: the key is a Sane Connection, admin only, and it never
+comes back out of the API. ``ANTHROPIC_API_KEY``, or the key the old app saved
+(AES-256-GCM, compatible with the old lib/crypto.ts), fills it on first start."""
 
 from __future__ import annotations
 
 import pytest
+from sane_core.connections import crypto
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
+from app.adapters.sql import connections
+from app.adapters.sql.connections import find_anthropic, seed_anthropic, seed_from_env
 from app.adapters.sql.tables import AuditLogRow, SettingRow
 from app.domain.ai_settings import ANTHROPIC_KEY_SETTING, MODEL_SETTING
 from app.domain.secrets import SecretBox, SecretError, derive_key
 
-from .conftest import client, make_settings, tx
+from .conftest import client, tx
 
 pytestmark = pytest.mark.anyio
 
@@ -63,6 +69,23 @@ def test_key_derivation_order_and_failures():
         box.decrypt(tampered)
 
 
+async def _stored_key(app) -> str | None:
+    async with tx(app) as s:
+        found = await find_anthropic(s)
+        if found is None:
+            return None
+        assert PLAIN not in found.encrypted_credentials
+        assert found.owner_kind == "app" and found.owner_id == "stax"
+        return connections._reveal(found)
+
+
+async def _connection_count(app) -> int:
+    from sane_core.connections.models import Connection
+
+    async with tx(app) as s:
+        return len((await s.execute(select(Connection))).scalars().all())
+
+
 async def test_admin_saves_status_and_clears(app, household):
     admin = await household.person("Ada", "admin")
     member = await household.person("Max", "member")
@@ -70,6 +93,7 @@ async def test_admin_saves_status_and_clears(app, household):
         status = (await c.get("/api/v1/settings/ai")).json()
         assert status == {"source": "none", "model": "claude-sonnet-4-6", "canStoreInApp": True}
         assert (await c.get("/api/v1/settings/ai/configured")).json() == {"configured": False}
+        assert (await c.get("/api/v1/me")).json()["assistantEnabled"] is False
 
         r = await c.put("/api/v1/settings/ai", json={"key": "  short "})
         assert r.status_code == 422 and r.json()["message"] == "That key looks too short"
@@ -84,16 +108,18 @@ async def test_admin_saves_status_and_clears(app, household):
         assert (await c.get("/api/v1/settings/ai/configured")).json() == {"configured": True}
         assert (await c.get("/api/v1/me")).json()["assistantEnabled"] is True
 
+        # Saving again replaces the key in the same connection.
+        assert (await c.put("/api/v1/settings/ai", json={"key": PLAIN + "-2"})).status_code == 200
+
+    assert await _stored_key(app) == PLAIN + "-2"
+    assert await _connection_count(app) == 1
     async with tx(app) as s:
-        stored = (await s.get(SettingRow, ANTHROPIC_KEY_SETTING)).value
-        assert PLAIN not in stored
-        # The TS algorithm under the same AUTH_SECRET reads it back.
-        assert SecretBox.from_env(None, "test").decrypt(stored) == PLAIN  # type: ignore[union-attr]
+        # Nothing in Stax's own settings but the model.
+        assert await s.get(SettingRow, ANTHROPIC_KEY_SETTING) is None
         assert (await s.get(SettingRow, MODEL_SETTING)).value == "claude-x"
-        actions = [a.action for a in (await s.execute(_audit())).scalars()]
-        assert actions == ["ai.key_saved"]
-        for a in (await s.execute(_audit())).scalars():
-            assert a.meta is None
+        rows = (await s.execute(_audit())).scalars().all()
+        assert [a.action for a in rows] == ["ai.key_saved", "ai.key_saved"]
+        assert all(a.meta is None for a in rows)
 
     async with await household.client_for(member) as c:
         assert (await c.get("/api/v1/settings/ai")).status_code == 403
@@ -104,48 +130,86 @@ async def test_admin_saves_status_and_clears(app, household):
         assert (await c.delete("/api/v1/settings/ai")).status_code == 200
         assert (await c.get("/api/v1/settings/ai")).json()["source"] == "none"
         assert (await c.get("/api/v1/settings/ai/configured")).json() == {"configured": False}
+    assert await _connection_count(app) == 0
 
 
-async def test_env_key_wins_and_rotated_secret_is_not_configured(database_url, tmp_path):
-    from app.adapters.standalone.notify import LogNotifier
-    from app.api import create_app
-    from app.domain.clock import FixedClock
+async def test_without_a_master_key_nothing_is_stored(app, household, monkeypatch):
+    monkeypatch.setattr(crypto, "is_configured", lambda: False)
+    admin = await household.person("Ada", "admin")
+    async with await household.client_for(admin) as c:
+        assert (await c.get("/api/v1/settings/ai")).json()["canStoreInApp"] is False
+        r = await c.put("/api/v1/settings/ai", json={"key": PLAIN})
+        assert r.status_code == 422
+        assert r.json()["message"] == (
+            "Set CONNECTIONS_MASTER_KEY in the environment first so the key can be stored "
+            "encrypted."
+        )
+    assert await _connection_count(app) == 0
 
-    from .conftest import Household
 
-    # A key saved under another AUTH_SECRET (rotated) doesn't decrypt: not configured.
-    other = SecretBox.from_env(None, "old-secret")
-    assert other is not None
-    app = create_app(
-        make_settings(database_url, anthropic_api_key=None),
-        clock=FixedClock(),
-        notifier=LogNotifier(),
-    )
-    try:
-        async with tx(app) as s:
-            s.add(SettingRow(key=ANTHROPIC_KEY_SETTING, value=other.encrypt(PLAIN)))
-        h = Household(app)
-        admin = await h.person("Ada", "admin")
-        async with await h.client_for(admin) as c:
-            assert (await c.get("/api/v1/settings/ai")).json()["source"] == "app"
-            assert (await c.get("/api/v1/settings/ai/configured")).json() == {"configured": False}
-    finally:
-        await app.state.container.close()
+async def test_a_key_that_no_longer_decrypts_is_not_configured(app, household, monkeypatch):
+    """A rotated CONNECTIONS_MASTER_KEY: the card shows a key, the assistant has none."""
+    admin = await household.person("Ada", "admin")
+    async with await household.client_for(admin) as c:
+        await c.put("/api/v1/settings/ai", json={"key": PLAIN})
 
-    env_app = create_app(
-        make_settings(database_url, anthropic_api_key="sk-env", anthropic_model="claude-env"),
-        clock=FixedClock(),
-        notifier=LogNotifier(),
-    )
-    try:
-        h = Household(env_app)
-        admin = await h.person("Bea", "admin")
-        async with await h.client_for(admin) as c:
-            status = (await c.get("/api/v1/settings/ai")).json()
-            assert status == {"source": "env", "model": "claude-env", "canStoreInApp": True}
-            assert (await c.get("/api/v1/settings/ai/configured")).json() == {"configured": True}
-    finally:
-        await env_app.state.container.close()
+        def rotated(*_args, **_kw):
+            raise crypto.CredentialTamperError("rotated")
+
+        monkeypatch.setattr(crypto, "decrypt", rotated)
+        assert (await c.get("/api/v1/settings/ai")).json()["source"] == "app"
+        assert (await c.get("/api/v1/settings/ai/configured")).json() == {"configured": False}
+        r = await c.get("/api/v1/assistant/conversations")
+        assert r.status_code == 503 and r.json()["error"] == "not_configured"
+
+
+async def test_anthropic_api_key_fills_the_connection_once(app):
+    db = app.state.container.db
+    assert await seed_anthropic(db, None, None) == "skipped"
+    assert await seed_anthropic(db, "  sk-env-123456 ", None) == "created"
+    assert await seed_anthropic(db, "sk-env-123456", None) == "exists"
+    assert await seed_anthropic(db, None, None) == "exists"
+    # A different key in the environment doesn't overwrite one saved since.
+    assert await seed_anthropic(db, "sk-env-other", None) == "differs"
+    assert await _stored_key(app) == "sk-env-123456"
+    assert await _connection_count(app) == 1
+
+
+async def test_the_old_settings_key_moves_into_the_connection(app):
+    db = app.state.container.db
+    box = SecretBox.from_env(None, "test")
+    async with tx(app) as s:
+        s.add(SettingRow(key=ANTHROPIC_KEY_SETTING, value=box.encrypt(PLAIN)))  # type: ignore[union-attr]
+
+    # Under another secret it doesn't decrypt: left where it is.
+    assert await seed_anthropic(db, None, SecretBox.from_env(None, "other")) == "skipped"
+    async with tx(app) as s:
+        assert await s.get(SettingRow, ANTHROPIC_KEY_SETTING) is not None
+
+    assert await seed_anthropic(db, None, box) == "moved"
+    assert await _stored_key(app) == PLAIN
+    async with tx(app) as s:
+        assert await s.get(SettingRow, ANTHROPIC_KEY_SETTING) is None
+
+
+async def test_the_environment_wins_over_the_old_settings_key(app):
+    db = app.state.container.db
+    box = SecretBox.from_env(None, "test")
+    async with tx(app) as s:
+        s.add(SettingRow(key=ANTHROPIC_KEY_SETTING, value=box.encrypt(PLAIN)))  # type: ignore[union-attr]
+    assert await seed_anthropic(db, "sk-env-123456", box) == "created"
+    assert await _stored_key(app) == "sk-env-123456"
+
+
+async def test_a_failed_seed_never_stops_startup(app, monkeypatch):
+    async def broken(*_args, **_kw):
+        raise SQLAlchemyError("down")
+
+    logged: list[str] = []
+    monkeypatch.setattr(connections, "seed_anthropic", broken)
+    monkeypatch.setattr(connections.log, "warning", lambda msg, *a: logged.append(msg % a))
+    await seed_from_env(app.state.container.db, "sk-env-123456", None)
+    assert logged == ["anthropic connection seed failed (the API starts without it)"]
 
 
 async def test_signed_out_gets_401(app):
@@ -154,6 +218,4 @@ async def test_signed_out_gets_401(app):
 
 
 def _audit():
-    from sqlalchemy import select
-
     return select(AuditLogRow).where(AuditLogRow.entity == "settings")
