@@ -9,13 +9,91 @@
 # deploy key on sane, the SANE_DEPLOY_KEY secret on stax, and the ssh mount,
 # git config and git/openssh install below.
 
+# --- Stage 0: HEIC decoder (libde265 + libheif from source, decode only)
+# Crew photos can be HEIC (iPhone); Stax only decodes them, to JPEG
+# (app/adapters/standalone/media.py). pillow-heif's PyPI wheels can't ship
+# here: they bundle the x265 encoder, which makes them GPL-2.0, and Stax is
+# Apache-2.0. So, as Sane's own image does (tortu-ai/sane,
+# core/deploy/docker/Dockerfile.backend, ADR_S0020), libheif is built with
+# every encoder off, libde265 (LGPL-3.0) as its only decoder and plugin
+# loading off, and pillow-heif (BSD-3-Clause source) is compiled against it in
+# the builder stage. Debian's own libheif is too old for pillow-heif 1.9.0.
+# The tags are pinned to their commits; check libheif's and libde265's
+# security advisories before bumping, and keep them in step with Sane's.
+FROM python:3.12-slim AS heif
+ARG LIBDE265_VERSION=1.1.3
+ARG LIBDE265_COMMIT=ba62bf4cfb3242f3bf0a45617ff09e35236e4d82
+ARG LIBHEIF_VERSION=1.23.7
+ARG LIBHEIF_COMMIT=12a259a5882dd99d45ec5fc77e296a3b620d1e2e
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates cmake g++ git make \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+RUN git clone --quiet --depth 1 --branch "v${LIBDE265_VERSION}" \
+        https://github.com/strukturag/libde265.git \
+    && test "$(git -C libde265 rev-parse HEAD)" = "${LIBDE265_COMMIT}" \
+    && git clone --quiet --depth 1 --branch "v${LIBHEIF_VERSION}" \
+        https://github.com/strukturag/libheif.git \
+    && test "$(git -C libheif rev-parse HEAD)" = "${LIBHEIF_COMMIT}"
+# libde265: the library only (no dec265/enc265 tools, no SDL).
+RUN cmake -S libde265 -B libde265/build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/heif \
+        -DBUILD_SHARED_LIBS=ON \
+        -DENABLE_DECODER=OFF \
+        -DENABLE_ENCODER=OFF \
+        -DENABLE_SDL=OFF \
+        -DENABLE_SHERLOCK265=OFF \
+    && cmake --build libde265/build -j"$(nproc)" \
+    && cmake --install libde265/build --strip
+# libheif: libde265 built in; every other codec, the plugin loader, the
+# uncompressed codec, the tools and the tests off.
+RUN cmake -S libheif -B libheif/build \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/heif \
+        -DCMAKE_PREFIX_PATH=/opt/heif \
+        -DBUILD_SHARED_LIBS=ON \
+        -DENABLE_PLUGIN_LOADING=OFF \
+        -DWITH_LIBDE265=ON -DWITH_LIBDE265_PLUGIN=OFF \
+        -DWITH_X265=OFF -DWITH_X264=OFF -DWITH_KVAZAAR=OFF -DWITH_UVG266=OFF \
+        -DWITH_VVDEC=OFF -DWITH_VVENC=OFF -DWITH_OpenH264_DECODER=OFF \
+        -DWITH_FFMPEG_DECODER=OFF -DWITH_WEBCODECS=OFF \
+        -DWITH_AOM_DECODER=OFF -DWITH_AOM_ENCODER=OFF -DWITH_DAV1D=OFF \
+        -DWITH_SvtEnc=OFF -DWITH_RAV1E=OFF \
+        -DWITH_JPEG_DECODER=OFF -DWITH_JPEG_ENCODER=OFF \
+        -DWITH_OpenJPEG_DECODER=OFF -DWITH_OpenJPEG_ENCODER=OFF \
+        -DWITH_OPENJPH_ENCODER=OFF \
+        -DWITH_UNCOMPRESSED_CODEC=OFF -DWITH_LIBSHARPYUV=OFF \
+        -DWITH_HEADER_COMPRESSION=OFF \
+        -DWITH_EXAMPLES=OFF -DWITH_EXAMPLE_HEIF_THUMB=OFF \
+        -DWITH_EXAMPLE_HEIF_VIEW=OFF -DWITH_GDK_PIXBUF=OFF \
+        -DBUILD_TESTING=OFF -DBUILD_DOCUMENTATION=OFF \
+    && cmake --build libheif/build -j"$(nproc)" \
+    && cmake --install libheif/build --strip
+# What the runtime needs: the two shared libraries, their licences (LGPL-3.0
+# and the GPL-3.0 text it builds on) and where their exact source is.
+RUN mkdir -p /opt/heif-runtime/lib \
+        /opt/heif-runtime/share/doc/libde265 /opt/heif-runtime/share/doc/libheif \
+    && cp -a /opt/heif/lib/libde265.so.* /opt/heif/lib/libheif.so.* /opt/heif-runtime/lib/ \
+    && cp libde265/COPYING /opt/heif-runtime/share/doc/libde265/ \
+    && cp libheif/COPYING /opt/heif-runtime/share/doc/libheif/ \
+    && echo "${LIBDE265_VERSION} ${LIBDE265_COMMIT} https://github.com/strukturag/libde265" \
+        > /opt/heif-runtime/share/doc/libde265/VERSION \
+    && echo "${LIBHEIF_VERSION} ${LIBHEIF_COMMIT} https://github.com/strukturag/libheif" \
+        > /opt/heif-runtime/share/doc/libheif/VERSION
+
 # --- Stage 1: dependencies (git + ssh only here, never in the runtime image)
 FROM python:3.12-slim AS builder
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /usr/local/bin/uv
+# gcc and libc6-dev compile pillow-heif from source against stage 0's libheif
+# (LIBHEIF_ROOT tells its setup where the headers and library are).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends git openssh-client \
+    && apt-get install -y --no-install-recommends git openssh-client gcc libc6-dev \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=heif /opt/heif /opt/heif
+RUN echo /opt/heif/lib > /etc/ld.so.conf.d/heif.conf && ldconfig
+ENV LIBHEIF_ROOT=/opt/heif
 # GitHub's published SSH host key, and only the Sane repo over SSH.
 RUN install -d -m 700 /root/.ssh \
     && echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > /root/.ssh/known_hosts \
@@ -23,11 +101,12 @@ RUN install -d -m 700 /root/.ssh \
 WORKDIR /app
 
 COPY pyproject.toml uv.lock README.md ./
-RUN --mount=type=ssh uv sync --locked --no-dev --no-install-project
+# --no-binary-package: pillow-heif from its source, never its GPL wheel.
+RUN --mount=type=ssh uv sync --locked --no-dev --no-install-project --no-binary-package pillow-heif
 COPY app ./app
 COPY alembic.ini ./
 COPY alembic ./alembic
-RUN --mount=type=ssh uv sync --locked --no-dev
+RUN --mount=type=ssh uv sync --locked --no-dev --no-binary-package pillow-heif
 
 # --- Stage 2: runtime
 FROM python:3.12-slim
@@ -40,6 +119,10 @@ RUN apt-get update \
 # The app runs from /app/.venv, so the base image's pip, setuptools and wheel
 # are never used at runtime; their vendored packages are what Trivy flags.
 RUN python -m pip uninstall -y pip setuptools wheel
+# The HEIC decoder from stage 0: libheif and libde265 (LGPL-3.0), their
+# licences and versions under /opt/heif/share/doc. No headers, no encoders.
+COPY --from=heif /opt/heif-runtime/ /opt/heif/
+RUN echo /opt/heif/lib > /etc/ld.so.conf.d/heif.conf && ldconfig
 RUN useradd --system --uid 1000 stax
 WORKDIR /app
 COPY --from=builder --chown=stax /app /app

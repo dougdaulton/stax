@@ -7,6 +7,7 @@
  * a cancel button.
  */
 import { format, parseISO } from "date-fns";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -23,23 +24,45 @@ function todayStr(): string {
   return format(new Date(), "yyyy-MM-dd");
 }
 
-/** Weather chip: amber when rain is likely (>=50%), gray otherwise. */
+/**
+ * Weather chip: amber when rain is likely (>=50%), gray otherwise. The
+ * forecast comes from Open-Meteo, whose data is CC BY 4.0: its terms ask for
+ * a link to Open-Meteo.com wherever the data is shown, so the credit sits
+ * beside the chip.
+ */
 export function WeatherChip({
   weather,
 }: {
   weather: WorkDayDTO["weather"];
 }) {
+  const t = useTranslations("stax.weather");
   if (!weather) return null;
   const rainy = weather.precipProbability >= 50;
   return (
-    <span
-      title={`High ${weather.maxF}°F / low ${weather.minF}°F · ${weather.precipProbability}% precip`}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-        rainy ? "bg-amber-100 text-amber-800" : "bg-gray-100 text-gray-600"
-      }`}
-    >
-      {rainy ? "🌦" : "☀️"} {weather.maxF}° · {weather.summary}
-    </span>
+    <>
+      <span
+        title={`High ${weather.maxF}°F / low ${weather.minF}°F · ${weather.precipProbability}% precip`}
+        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
+          rainy ? "bg-amber-100 text-amber-800" : "bg-gray-100 text-gray-600"
+        }`}
+      >
+        {rainy ? "🌦" : "☀️"} {weather.maxF}° · {weather.summary}
+      </span>
+      <span className="text-xs text-gray-500">
+        {t.rich("attribution", {
+          link: (chunks) => (
+            <a
+              href="https://open-meteo.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-gray-700 focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-500"
+            >
+              {chunks}
+            </a>
+          ),
+        })}
+      </span>
+    </>
   );
 }
 

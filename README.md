@@ -195,6 +195,8 @@ docs/                       SANE.md (migration), DEMO.md (demo runbook), costs
 charter/, .specify/, specs/ governance, applies to the whole repo
 ```
 
+Credits: the open-source work and services Stax builds on are in [`docs/PRIOR_ART.md`](docs/PRIOR_ART.md).
+
 Costs: declared in `backend/pyproject.toml` for Sane's costs plugin; see [`docs/Costs.md`](docs/Costs.md). Built with AI coding agents; see
 [`docs/Built_With_AI.md`](docs/Built_With_AI.md). Licensed under
 [Apache-2.0](LICENSE).
