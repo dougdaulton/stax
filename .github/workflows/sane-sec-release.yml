@@ -8,9 +8,7 @@
 #   uses: tortu-ai/sane/.github/workflows/sec-release.yml@<tag>
 # Kept as close to the source as possible. Changes for Stax, each marked
 # "Stax:" below:
-#   - calls the vendored sane-sec-continuous.yml, passing the deploy key on.
-#   - a sane-deploy-key secret; the image job runs the sane-access step and
-#     builds with `ssh:` (the backend image fetches sane-core over SSH).
+#   - calls the vendored sane-sec-continuous.yml.
 #
 name: sec-release
 
@@ -118,12 +116,6 @@ on:
         type: boolean
         default: true
 
-    secrets:
-      # Stax: the read-only deploy key on tortu-ai/sane (SANE_DEPLOY_KEY),
-      # so uv can install sane-core. Delete with the sane-access action.
-      sane-deploy-key:
-        required: true
-
 permissions:
   contents: read
 
@@ -148,8 +140,6 @@ jobs:
       semgrep-version: ${{ inputs.semgrep-version }}
       semgrep-rules-ref: ${{ inputs.semgrep-rules-ref }}
       semgrep-rule-paths: ${{ inputs.semgrep-rule-paths }}
-    secrets:
-      sane-deploy-key: ${{ secrets.sane-deploy-key }}  # Stax
 
   images:
     name: Trivy (${{ matrix.image.name }} image)
@@ -165,13 +155,6 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
 
-      # Stax: read access to the private tortu-ai/sane, for sane-core.
-      - name: Sane read access
-        id: sane
-        uses: ./.github/actions/sane-access
-        with:
-          deploy-key: ${{ secrets.sane-deploy-key }}
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3
 
@@ -183,8 +166,6 @@ jobs:
           push: false
           load: true
           tags: sec-release/${{ matrix.image.name }}:scan
-          # Stax: the backend image fetches sane-core over SSH.
-          ssh: default=${{ steps.sane.outputs.key-path }}
           cache-from: type=gha,scope=${{ matrix.image.name }}
 
       - name: Install Trivy

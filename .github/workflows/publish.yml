@@ -47,8 +47,6 @@ jobs:
       images: >-
         [{"name": "backend", "context": "backend", "file": "deploy/Dockerfile.backend"},
          {"name": "frontend", "context": "frontend", "file": "deploy/Dockerfile.frontend"}]
-    secrets:
-      sane-deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
 
   publish:
     needs: security
@@ -59,13 +57,6 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
-      # Read access to the private tortu-ai/sane, for sane-core. When
-      # tortu-ai/sane goes public, delete the deploy key on sane, the
-      # SANE_DEPLOY_KEY secret on stax, and this step.
-      - id: sane
-        uses: ./.github/actions/sane-access
-        with:
-          deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -76,8 +67,6 @@ jobs:
         with:
           context: backend
           file: deploy/Dockerfile.backend
-          # The build fetches sane-core over SSH with the deploy key above.
-          ssh: default=${{ steps.sane.outputs.key-path }}
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/stax-backend:${{ github.sha }}
       - uses: docker/build-push-action@v6

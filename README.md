@@ -71,8 +71,8 @@ All of the logic is Python. The screens are a thin Next.js app.
 - **Layout** follows the Sane App Dev Standard: one tree at the repo root, in
   the shape `sane init` writes (`backend/app/` with `domain/`, `adapters/` and
   `api/`, then `frontend/`, `deploy/`, `scripts/` and a committed secrets
-  template, `.env.example`). Building it needs the Sane repo, which stays
-  private until it goes public.
+  template, `.env.example`). sane-core installs from the public tortu-ai/sane
+  repository at its release tag.
 
 ---
 

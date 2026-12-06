@@ -52,9 +52,6 @@ x-backend-image: &backend-image
   build:
     context: ../backend
     dockerfile: ../deploy/Dockerfile.backend
-    # sane-core installs from the private tortu-ai/sane repo over SSH: your
-    # ssh-agent needs a key that can read it (Dockerfile.backend).
-    ssh: [default]
 
 services:
   db:
