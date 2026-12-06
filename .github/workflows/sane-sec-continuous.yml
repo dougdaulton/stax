@@ -6,10 +6,7 @@
 # the same owner. So the shared workflow is copied here. Once tortu-ai/sane is
 # public, delete this file and call the original with one line:
 #   uses: tortu-ai/sane/.github/workflows/sec-continuous.yml@<tag>
-# Kept as close to the source as possible. Changes for Stax, each marked
-# "Stax:" below:
-#   - a sane-deploy-key secret, and the sane-access step before `uv sync`
-#     in pip-audit (sane-core installs from the private repo).
+# Kept as close to the source as possible; no changes for Stax.
 #
 name: sec-continuous
 
@@ -115,12 +112,6 @@ on:
           the job. Empty skips it.
         type: string
         default: .semgrep
-
-    secrets:
-      # Stax: the read-only deploy key on tortu-ai/sane (SANE_DEPLOY_KEY),
-      # so uv can install sane-core. Delete with the sane-access action.
-      sane-deploy-key:
-        required: true
 
 permissions:
   contents: read
@@ -278,13 +269,6 @@ jobs:
         uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a  # v4
         with:
           version: ${{ inputs.uv-version }}
-
-      # Stax: read access to the private tortu-ai/sane, for sane-core.
-      - name: Sane read access
-        id: sane
-        uses: ./.github/actions/sane-access
-        with:
-          deploy-key: ${{ secrets.sane-deploy-key }}
 
       - name: Install dependencies
         env:

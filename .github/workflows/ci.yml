@@ -64,13 +64,6 @@ jobs:
       TEST_POSTGRES_URL: postgresql+asyncpg://stax:stax@localhost:5432/stax
     steps:
       - uses: actions/checkout@v4
-      # Read access to the private tortu-ai/sane, for sane-core. When
-      # tortu-ai/sane goes public, delete the deploy key on sane, the
-      # SANE_DEPLOY_KEY secret on stax, and this step.
-      - id: sane
-        uses: ./.github/actions/sane-access
-        with:
-          deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
       - uses: astral-sh/setup-uv@v6
         with:
           version: ${{ env.UV_VERSION }}
@@ -122,13 +115,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
-      # Read access to the private tortu-ai/sane, for sane-core. When
-      # tortu-ai/sane goes public, delete the deploy key on sane, the
-      # SANE_DEPLOY_KEY secret on stax, and this step.
-      - id: sane
-        uses: ./.github/actions/sane-access
-        with:
-          deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
       - uses: astral-sh/setup-uv@v6
         with:
           version: ${{ env.UV_VERSION }}
@@ -151,21 +137,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # Read access to the private tortu-ai/sane, for sane-core. When
-      # tortu-ai/sane goes public, delete the deploy key on sane, the
-      # SANE_DEPLOY_KEY secret on stax, and this step.
-      - id: sane
-        uses: ./.github/actions/sane-access
-        with:
-          deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
       - uses: docker/setup-buildx-action@v3
       - name: Backend image
         uses: docker/build-push-action@v6
         with:
           context: backend
           file: deploy/Dockerfile.backend
-          # The build fetches sane-core over SSH with the deploy key above.
-          ssh: default=${{ steps.sane.outputs.key-path }}
           push: false
       - name: Screens image
         uses: docker/build-push-action@v6
@@ -187,8 +164,6 @@ jobs:
       node-version: "24"
       pnpm-version: "10.34.9"
       pnpm-audit-level: high
-    secrets:
-      sane-deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
 
   licenses:
     name: Licences
@@ -203,8 +178,6 @@ jobs:
       pnpm-version: "10.34.9"
       # Stax's own package (not a third-party dependency).
       ignore-packages: stax
-    secrets:
-      sane-deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
 
   isolation:
     name: Tenant isolation
@@ -213,8 +186,6 @@ jobs:
     with:
       working-directory: backend
       uv-version: "0.11.32"
-    secrets:
-      sane-deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
 
   # Accessibility: axe-core at WCAG 2.1 A + AA on the main screens, light and
   # dark, in demo mode (frontend/e2e/a11y.spec.ts). The same job as Sane's
@@ -242,13 +213,6 @@ jobs:
       E2E_DATABASE_URL: postgresql+asyncpg://stax:stax@localhost:5432/stax
     steps:
       - uses: actions/checkout@v4
-      # Read access to the private tortu-ai/sane, for sane-core. When
-      # tortu-ai/sane goes public, delete the deploy key on sane, the
-      # SANE_DEPLOY_KEY secret on stax, and this step.
-      - id: sane
-        uses: ./.github/actions/sane-access
-        with:
-          deploy-key: ${{ secrets.SANE_DEPLOY_KEY }}
       - uses: astral-sh/setup-uv@v6
         with:
           version: ${{ env.UV_VERSION }}
