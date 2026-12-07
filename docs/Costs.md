@@ -46,6 +46,10 @@ Declared monthly total: **$7.29** (USD).
   declared at $0 and the real spend is in the Anthropic console. A monthly
   estimate could replace the 0 once there's a few months of usage.
 - **Not counted:** the Mac that runs BlueBubbles, and droplet backups.
+- **Open-Meteo is free for non-commercial use only** (under 10,000 calls a
+  day). If Stax ever charges or carries ads, it needs a paid Open-Meteo API
+  plan. Its data is CC BY 4.0, so the screens credit it, linked, beside every
+  forecast ([`PRIOR_ART.md`](PRIOR_ART.md)).
 - **Revenue:** none. Payments between household members (Venmo, cash, ...)
   happen outside the app; Stax only records them. The plugin has no place for
   revenue.

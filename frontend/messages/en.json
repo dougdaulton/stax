@@ -142,6 +142,9 @@
       "invalidEmail": "Please enter a valid email address.",
       "expired": "That sign-in link is invalid or has expired. Ask for a new one on the sign-in page.",
       "notAllowed": "That address can't sign in here. Ask the owner for an invite."
+    },
+    "weather": {
+      "attribution": "Weather data by <link>Open-Meteo.com</link>"
     }
   }
 }

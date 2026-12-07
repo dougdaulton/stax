@@ -146,6 +146,9 @@
       "invalidEmail": "Introduce una dirección de correo válida.",
       "expired": "Ese enlace de inicio de sesión no es válido o ha caducado. Pide uno nuevo en la página de inicio de sesión.",
       "notAllowed": "Esa dirección no puede iniciar sesión aquí. Pídele una invitación al propietario."
+    },
+    "weather": {
+      "attribution": "Datos meteorológicos de <link>Open-Meteo.com</link>"
     }
   }
 }

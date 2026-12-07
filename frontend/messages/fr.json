@@ -146,6 +146,9 @@
       "invalidEmail": "Veuillez saisir une adresse e-mail valide.",
       "expired": "Ce lien de connexion n'est pas valide ou a expiré. Demandez-en un nouveau sur la page de connexion.",
       "notAllowed": "Cette adresse ne peut pas se connecter ici. Demandez une invitation au propriétaire."
+    },
+    "weather": {
+      "attribution": "Données météo par <link>Open-Meteo.com</link>"
     }
   }
 }
