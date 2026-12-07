@@ -62,8 +62,8 @@ sane-core (`[tool.uv.sources]`, subdirectory `plugins/costs`) and is pinned in
 `[tool.sane.plugins]`, the only plugins the host loads; bump the dependency,
 the tag and the pin together. The plugin serves the declaration at
 `GET /api/v1/plugins/costs` to an app-owned service key with `costs.read`, one
-key per reading service; the keys live in Sane's tables, which Stax's database
-doesn't hold until its schema moves onto Sane. `SANE_PLUGINS_DISABLED=costs`
+key per reading service; the keys live in Sane's tables, in the `sane` schema
+beside Stax's. `SANE_PLUGINS_DISABLED=costs`
 switches it off. A bad declaration fails the plugin at startup (the app still
 boots), so `tests/test_costs.py` checks the real file. See
 [`Costs.md`](Costs.md).
@@ -79,11 +79,12 @@ the image builds alike.
 `publish.yml` pushes images only after Sane's release gate passes, and every
 pull request runs Sane's shared CI gates (`ci.yml`: Security, Licences,
 Tenant isolation, Accessibility). The workflows are copies (`.github/workflows/sane-sec-release.yml`, `sane-sec-continuous.yml`,
-`sane-ci-licenses.yml` and `sane-tenant-isolation.yml`), because GitHub lets a repo call a
-reusable workflow in a private repo only when both have the same owner. Each
-copy's header names the Sane tag it came from (`core/v1.1.0a3`) and marks
-every change with "Stax:"; once tortu-ai/sane is public, each becomes a
-one-line `uses: tortu-ai/sane/.github/workflows/...@<tag>` call. The gate's
+`sane-ci-licenses.yml` and `sane-tenant-isolation.yml`), made while
+tortu-ai/sane was private, when GitHub let a repo call its reusable workflows
+only from a repo with the same owner. Each copy's header names the Sane tag it
+came from (`core/v1.1.0a3`) and marks every change with "Stax:". Sane is
+public now, so each can become a one-line
+`uses: tortu-ai/sane/.github/workflows/...@<tag>` call. The gate's
 own config sits at the repo root: `.gitleaks.toml` (the tests' made-up keys),
 `.semgrep/xss.yml` (Sane's XSS rules, unchanged) and `trivy-secret.yaml` (the
 anthropic SDK's docstrings, which Trivy's secret scan misreads as a Google

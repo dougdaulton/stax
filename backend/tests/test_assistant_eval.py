@@ -82,12 +82,12 @@ def test_a_wrong_field_and_an_extra_draft_are_both_misses():
 
 
 async def test_published_scripted_numbers_are_current():
-    """docs/Assistant_Eval.md and the README show what the scripted model scores today."""
+    """docs/Assistant_Eval.md and docs/DEVELOPMENT.md show what the scripted model scores today."""
     results = await evaluate(ScriptedAssistantModel(), "Scripted demo stand-in")
     doc = (ROOT / "docs" / "Assistant_Eval.md").read_text()
-    readme = (ROOT / "README.md").read_text()
+    dev = (ROOT / "docs" / "DEVELOPMENT.md").read_text()
     row = summary_row(results)
     assert row in doc, f"update docs/Assistant_Eval.md: {row}"
-    assert row in readme, f"update the README's eval table: {row}"
+    assert row in dev, f"update the eval table in docs/DEVELOPMENT.md: {row}"
     table = markdown(results).split("\n", 2)[2]  # the per-case table
     assert table in doc, "rerun: uv run python -m app.evals.assistant --markdown"

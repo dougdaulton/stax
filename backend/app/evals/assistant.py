@@ -145,7 +145,7 @@ async def evaluate(model: AssistantModel, name: str, cases: Sequence[Case] = CAS
 
 
 def summary_row(results: Results) -> str:
-    """One row of the results table in the README and docs/Assistant_Eval.md."""
+    """One row of the results table in docs/DEVELOPMENT.md and docs/Assistant_Eval.md."""
     pct = round(100 * results.right / results.checks) if results.checks else 0
     return (
         f"| {results.model} | {results.passed} of {len(results.cases)} | "
