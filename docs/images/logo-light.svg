@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="344" height="128" viewBox="0 0 344 128" role="img" aria-labelledby="title">
+  <title id="title">Stax</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2B7FFF"/>
+      <stop offset="1" stop-color="#1456BC"/>
+    </linearGradient>
+  </defs>
+  <g transform="scale(0.25)">
+    <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+    <rect x="84" y="160" width="344" height="64" rx="20" fill="#FFFFFF"/>
+    <rect x="100" y="236" width="312" height="64" rx="20" fill="#9CC4FF"/>
+    <rect x="116" y="312" width="280" height="64" rx="20" fill="#114599"/>
+  </g>
+  <text x="156" y="92" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="84" font-weight="700" letter-spacing="-2" fill="#111827">Stax</text>
+</svg>

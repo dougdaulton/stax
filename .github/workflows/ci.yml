@@ -1,13 +1,12 @@
 # CI per the Sane App Dev Standard (section 7). The standard moves the shared
-# workflow into the public tortu-ai/sane-ci repo, because a public repo can't
-# call one in the private tortu-ai/sane. Until sane-ci exists, the same jobs are
-# written out here; swap this file for the 10-line caller once it does.
+# workflow into the public tortu-ai/sane-ci repo, because a public repo couldn't
+# call one in tortu-ai/sane while it was private. Until sane-ci exists, the same
+# jobs are written out here; swap this file for the 10-line caller once it does.
 #
-# Sane's shared gates run from vendored copies (sane-*.yml beside this file):
-# tortu-ai/sane is private and owned by another account, and GitHub only lets
-# a repo with the same owner call its reusable workflows. Each copy says where
-# it came from and becomes a one-line `uses: tortu-ai/sane/...` call once Sane
-# is public. Gates: Security (gitleaks, Semgrep with Sane's XSS rules in
+# Sane's shared gates run from vendored copies (sane-*.yml beside this file),
+# made while tortu-ai/sane was private. Each copy says where it came from;
+# Sane is public now, so each can become a one-line `uses: tortu-ai/sane/...`
+# call. Gates: Security (gitleaks, Semgrep with Sane's XSS rules in
 # .semgrep/, pip-audit, pnpm audit; also weekly), Licences (no GPL or AGPL),
 # Tenant isolation (pytest -m isolation) and Accessibility (axe, WCAG 2.1 AA).
 # Trivy scans the images before they publish (publish.yml).
