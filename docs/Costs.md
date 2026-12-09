@@ -10,7 +10,7 @@ that file says. Change a cost there; it is read once, at startup.
 Reading them takes a Sane service key with `costs.read`, sent as
 `Authorization: Bearer ...`. Each service that reads them (Helm, for one) gets
 its own app-owned key, so each can be revoked on its own. Sane has no screen
-for issuing keys yet; the plugin's README (tortu-ai/sane, `plugins/costs`)
+for issuing keys yet; the plugin's README (tortu-community/sane, `plugins/costs`)
 shows the short script.
 
 ## What is declared

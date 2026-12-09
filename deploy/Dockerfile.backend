@@ -2,14 +2,14 @@
 # Stax API: Python 3.12 + FastAPI on sane-core, on :8000. Build context: backend.
 # Migrations are not run here: the compose "migrate" service runs them first.
 #
-# sane-core installs from the public tortu-ai/sane repository at its release
+# sane-core installs from the public tortu-community/sane repository at its release
 # tag, over https; uv needs git to fetch it.
 
 # --- Stage 0: HEIC decoder (libde265 + libheif from source, decode only)
 # Crew photos can be HEIC (iPhone); Stax only decodes them, to JPEG
 # (app/adapters/standalone/media.py). pillow-heif's PyPI wheels can't ship
 # here: they bundle the x265 encoder, which makes them GPL-2.0, and Stax is
-# Apache-2.0. So, as Sane's own image does (tortu-ai/sane,
+# Apache-2.0. So, as Sane's own image does (tortu-community/sane,
 # core/deploy/docker/Dockerfile.backend, ADR_S0020), libheif is built with
 # every encoder off, libde265 (LGPL-3.0) as its only decoder and plugin
 # loading off, and pillow-heif (BSD-3-Clause source) is compiled against it in

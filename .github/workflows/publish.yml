@@ -4,7 +4,7 @@
 # deploy job here yet.
 #
 # Before anything is pushed, Sane's release gate (sane-sec-release.yml, vendored
-# from tortu-ai/sane's sec-release.yml) runs Sane's Security checks (gitleaks,
+# from tortu-community/sane's sec-release.yml) runs Sane's Security checks (gitleaks,
 # Semgrep, pip-audit, pnpm audit) and a Trivy scan of both images, failing on
 # HIGH or CRITICAL vulnerabilities that have a fix. The publish job waits for it.
 name: Publish images

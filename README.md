@@ -6,7 +6,7 @@ value on each. Everyone else installs it on their
 phone and sees only their own jobs.
 
 [stax.team](https://stax.team) · [Demo](https://demo.stax.team) · Built on
-[Sane](https://sane.build) ([repo](https://github.com/tortu-ai/sane)) ·
+[Sane](https://sane.build) ([repo](https://github.com/tortu-community/sane)) ·
 [History](docs/HISTORY.md)
 
 ## See it running
@@ -71,7 +71,7 @@ All of the logic is Python. The screens are a thin Next.js app.
 - **Layout** follows the Sane App Dev Standard: one tree at the repo root, in
   the shape `sane init` writes (`backend/app/` with `domain/`, `adapters/` and
   `api/`, then `frontend/`, `deploy/`, `scripts/` and a committed secrets
-  template, `.env.example`). sane-core installs from the public tortu-ai/sane
+  template, `.env.example`). sane-core installs from the public tortu-community/sane
   repository at its release tag.
 
 ---
@@ -87,7 +87,7 @@ Every pull request runs [CI](.github/workflows/ci.yml):
 - **Screens:** type-check, ESLint, unit tests (Vitest), a production build, and
   browser smoke tests (Playwright) against demo mode.
 - **Images:** both Docker images build.
-- **Sane's shared gates** (copies of tortu-ai/sane's reusable workflows,
+- **Sane's shared gates** (copies of tortu-community/sane's reusable workflows,
   `.github/workflows/sane-*.yml`):
   - **Security:** gitleaks over the pull request's commits (`.gitleaks.toml`),
     Semgrep with the community rules plus Sane's XSS rules (`.semgrep/`),

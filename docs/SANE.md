@@ -70,7 +70,7 @@ boots), so `tests/test_costs.py` checks the real file. See
 
 ### Installing sane-core
 
-uv installs sane-core from the public tortu-ai/sane repository at its release
+uv installs sane-core from the public tortu-community/sane repository at its release
 tag (`[tool.uv.sources]`), over https with no credentials, in local dev, CI and
 the image builds alike.
 
@@ -82,8 +82,8 @@ Tenant isolation, Accessibility). The workflows are copies (`.github/workflows/s
 `sane-ci-licenses.yml` and `sane-tenant-isolation.yml`), because GitHub lets a repo call a
 reusable workflow in a private repo only when both have the same owner. Each
 copy's header names the Sane tag it came from (`core/v1.1.0a3`) and marks
-every change with "Stax:"; once tortu-ai/sane is public, each becomes a
-one-line `uses: tortu-ai/sane/.github/workflows/...@<tag>` call. The gate's
+every change with "Stax:"; once tortu-community/sane is public, each becomes a
+one-line `uses: tortu-community/sane/.github/workflows/...@<tag>` call. The gate's
 own config sits at the repo root: `.gitleaks.toml` (the tests' made-up keys),
 `.semgrep/xss.yml` (Sane's XSS rules, unchanged) and `trivy-secret.yaml` (the
 anthropic SDK's docstrings, which Trivy's secret scan misreads as a Google

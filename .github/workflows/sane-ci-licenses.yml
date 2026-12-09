@@ -1,11 +1,11 @@
-# Vendored from tortu-ai/sane, .github/workflows/ci-licenses.yml
+# Vendored from tortu-community/sane, .github/workflows/ci-licenses.yml
 # at tag core/v1.1.0a3 (commit b01aac290e648427e8ba8560dda67cdf6648bf5b).
 #
-# tortu-ai/sane is private and owned by another account, and GitHub lets a
+# tortu-community/sane is private and owned by another account, and GitHub lets a
 # workflow call a reusable workflow in a private repo only from a repo with
-# the same owner. So the shared workflow is copied here. Once tortu-ai/sane is
+# the same owner. So the shared workflow is copied here. Once tortu-community/sane is
 # public, delete this file and call the original with one line:
-#   uses: tortu-ai/sane/.github/workflows/ci-licenses.yml@<tag>
+#   uses: tortu-community/sane/.github/workflows/ci-licenses.yml@<tag>
 # Kept as close to the source as possible; no changes for Stax.
 #
 name: ci-licenses
@@ -27,7 +27,7 @@ name: ci-licenses
 #
 #   jobs:
 #     licenses:
-#       uses: tortu-ai/sane/.github/workflows/ci-licenses.yml@<tag or sha>
+#       uses: tortu-community/sane/.github/workflows/ci-licenses.yml@<tag or sha>
 #       with:
 #         python-directory: backend
 #         node-directories: frontend
@@ -154,7 +154,7 @@ jobs:
           import json, os, re, sys
           from pathlib import Path
 
-          # --- licence rule (keep in step with scripts/licenses.py in tortu-ai/sane) ---
+          # --- licence rule (keep in step with scripts/licenses.py in tortu-community/sane) ---
           OK, LGPL, UNKNOWN, GPL = 0, 1, 2, 3
           _AGPL = re.compile(r"affero|\bagpl", re.I)
           _LGPL = re.compile(r"\blgpl|lesser general public|library general public", re.I)

@@ -1395,7 +1395,7 @@ wheels = [
 [[package]]
 name = "sane-core"
 version = "1.1.0a3"
-source = { git = "https://github.com/tortu-ai/sane.git?subdirectory=core%2Fbackend&tag=core%2Fv1.1.0a3#b01aac290e648427e8ba8560dda67cdf6648bf5b" }
+source = { git = "https://github.com/tortu-community/sane.git?subdirectory=core%2Fbackend&tag=core%2Fv1.1.0a3#b01aac290e648427e8ba8560dda67cdf6648bf5b" }
 dependencies = [
     { name = "alembic" },
     { name = "asgi-correlation-id" },
@@ -1430,7 +1430,7 @@ dependencies = [
 [[package]]
 name = "sane-plugin-costs"
 version = "0.1.0"
-source = { git = "https://github.com/tortu-ai/sane.git?subdirectory=plugins%2Fcosts&tag=core%2Fv1.1.0a3#b01aac290e648427e8ba8560dda67cdf6648bf5b" }
+source = { git = "https://github.com/tortu-community/sane.git?subdirectory=plugins%2Fcosts&tag=core%2Fv1.1.0a3#b01aac290e648427e8ba8560dda67cdf6648bf5b" }
 dependencies = [
     { name = "fastapi" },
     { name = "pydantic" },
@@ -1566,8 +1566,8 @@ requires-dist = [
     { name = "pydantic-settings", specifier = ">=2.4" },
     { name = "python-multipart", specifier = ">=0.0.9" },
     { name = "pywebpush", specifier = ">=2.0" },
-    { name = "sane-core", git = "https://github.com/tortu-ai/sane.git?subdirectory=core%2Fbackend&tag=core%2Fv1.1.0a3" },
-    { name = "sane-plugin-costs", git = "https://github.com/tortu-ai/sane.git?subdirectory=plugins%2Fcosts&tag=core%2Fv1.1.0a3" },
+    { name = "sane-core", git = "https://github.com/tortu-community/sane.git?subdirectory=core%2Fbackend&tag=core%2Fv1.1.0a3" },
+    { name = "sane-plugin-costs", git = "https://github.com/tortu-community/sane.git?subdirectory=plugins%2Fcosts&tag=core%2Fv1.1.0a3" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.30" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.30" },
 ]
