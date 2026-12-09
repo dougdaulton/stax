@@ -51,7 +51,7 @@ scripts/test.sh    # ruff, pytest, alembic check, tsc, eslint, vitest, build
 - Never commit secrets; CI's `.github/scripts/guard.py` fails on a committed `.env*` value.
 - CI also runs Sane's shared gates (security, licences, tenant isolation, accessibility),
   and publishing waits for Sane's release gate (Trivy on both images). The gates are
-  vendored as `.github/workflows/sane-*.yml` because tortu-ai/sane is private; each
+  vendored as `.github/workflows/sane-*.yml` because tortu-community/sane is private; each
   header names the Sane tag it came from.
 
 ## Governance

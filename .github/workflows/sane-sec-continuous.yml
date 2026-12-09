@@ -1,11 +1,11 @@
-# Vendored from tortu-ai/sane, .github/workflows/sec-continuous.yml
+# Vendored from tortu-community/sane, .github/workflows/sec-continuous.yml
 # at tag core/v1.1.0a3 (commit b01aac290e648427e8ba8560dda67cdf6648bf5b).
 #
-# tortu-ai/sane is private and owned by another account, and GitHub lets a
+# tortu-community/sane is private and owned by another account, and GitHub lets a
 # workflow call a reusable workflow in a private repo only from a repo with
-# the same owner. So the shared workflow is copied here. Once tortu-ai/sane is
+# the same owner. So the shared workflow is copied here. Once tortu-community/sane is
 # public, delete this file and call the original with one line:
-#   uses: tortu-ai/sane/.github/workflows/sec-continuous.yml@<tag>
+#   uses: tortu-community/sane/.github/workflows/sec-continuous.yml@<tag>
 # Kept as close to the source as possible; no changes for Stax.
 #
 name: sec-continuous
@@ -39,7 +39,7 @@ name: sec-continuous
 #   on: [pull_request, push]
 #   jobs:
 #     security:
-#       uses: tortu-ai/sane/.github/workflows/sec-continuous.yml@<tag or sha>
+#       uses: tortu-community/sane/.github/workflows/sec-continuous.yml@<tag or sha>
 #       with:
 #         python-directory: backend
 #         node-directories: frontend

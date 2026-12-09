@@ -1,6 +1,6 @@
 /**
  * Accessibility gate for Stax's screens, in the style of Sane's
- * core/frontend/e2e/a11y.spec.ts (tortu-ai/sane, core/docs/ACCESSIBILITY.md).
+ * core/frontend/e2e/a11y.spec.ts (tortu-community/sane, core/docs/ACCESSIBILITY.md).
  *
  * Every page below is scanned by axe-core with the WCAG 2.0 and 2.1 A and AA
  * rules, with the browser in the light and the dark color scheme, and any

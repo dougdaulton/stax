@@ -1,11 +1,11 @@
-# Vendored from tortu-ai/sane, .github/workflows/sec-release.yml
+# Vendored from tortu-community/sane, .github/workflows/sec-release.yml
 # at tag core/v1.1.0a3 (commit b01aac290e648427e8ba8560dda67cdf6648bf5b).
 #
-# tortu-ai/sane is private and owned by another account, and GitHub lets a
+# tortu-community/sane is private and owned by another account, and GitHub lets a
 # workflow call a reusable workflow in a private repo only from a repo with
-# the same owner. So the shared workflow is copied here. Once tortu-ai/sane is
+# the same owner. So the shared workflow is copied here. Once tortu-community/sane is
 # public, delete this file and call the original with one line:
-#   uses: tortu-ai/sane/.github/workflows/sec-release.yml@<tag>
+#   uses: tortu-community/sane/.github/workflows/sec-release.yml@<tag>
 # Kept as close to the source as possible. Changes for Stax, each marked
 # "Stax:" below:
 #   - calls the vendored sane-sec-continuous.yml.
@@ -27,7 +27,7 @@ name: sec-release
 #
 #   jobs:
 #     security:
-#       uses: tortu-ai/sane/.github/workflows/sec-release.yml@<tag or sha>
+#       uses: tortu-community/sane/.github/workflows/sec-release.yml@<tag or sha>
 #       with:
 #         python-directory: backend
 #         node-directories: frontend

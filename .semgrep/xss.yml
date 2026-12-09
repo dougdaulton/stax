@@ -1,4 +1,4 @@
-# Copied from tortu-ai/sane, .semgrep/xss.yml at tag core/v1.1.0a3, unchanged
+# Copied from tortu-community/sane, .semgrep/xss.yml at tag core/v1.1.0a3, unchanged
 # below this note. The Security job (sane-sec-continuous.yml) loads .semgrep/
 # beside the community rules, and any ERROR finding here fails it. Stax has
 # no SafeHtml component and renders no user HTML: React escapes every value,

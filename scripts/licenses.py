@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Third-party licence check and notices for Stax.
 
-Adapted from Sane's scripts/licenses.py (tortu-ai/sane, Apache-2.0) for Stax's
+Adapted from Sane's scripts/licenses.py (tortu-community/sane, Apache-2.0) for Stax's
 layout: one uv project in backend/ instead of a workspace, and one frontend.
 Standard library only (Python 3.11+). Run from anywhere in the repo:
 
@@ -12,7 +12,7 @@ Python side: pip-licenses (MIT), run with uvx as the CI licence gate runs it,
 against backend/'s uv environment. `check` covers everything `uv sync`
 installs, dev tools included; `notices` covers the runtime dependencies only
 (a throwaway `--no-dev` environment), since those are what ships. Building
-that environment fetches sane-core from tortu-ai/sane, so it needs read access
+that environment fetches sane-core from tortu-community/sane, so it needs read access
 to that repo while it is private.
 
 Node side: `pnpm licenses list --json` (built into pnpm) in frontend/.

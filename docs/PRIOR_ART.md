@@ -12,7 +12,7 @@ Last reviewed: December 2026, at 26.00.051.
 
 ## Built on Sane
 
-Stax runs on [Sane](https://github.com/tortu-ai/sane) (Apache-2.0, same
+Stax runs on [Sane](https://github.com/tortu-community/sane) (Apache-2.0, same
 owner). sane-core 1.1.0a3 builds Stax's API, runs sign-in (Google and emailed
 links), and supplies the tenant scope, the error envelope, translations, the
 encrypted Connection that holds the Anthropic key, and the migration runner.
@@ -23,7 +23,7 @@ and the CI gates in `.github/workflows/sane-*.yml` are copied from Sane at
 
 Everything Sane itself builds on (FastAPI, SQLAlchemy, procrastinate on
 psycopg, Pydantic AI, structlog and the rest) is credited on
-[Sane's own Prior Art page](https://github.com/tortu-ai/sane/blob/main/docs/PRIOR_ART.md)
+[Sane's own Prior Art page](https://github.com/tortu-community/sane/blob/main/docs/PRIOR_ART.md)
 and listed with its licence in Stax's `THIRD_PARTY_NOTICES`.
 
 ## Code copied in

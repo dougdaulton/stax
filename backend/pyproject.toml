@@ -42,11 +42,11 @@ dev = [
 # Same uv everywhere: local dev, CI and the Docker image.
 required-version = "==0.11.32"
 
-# sane-core isn't on PyPI yet: install it from the public tortu-ai/sane
+# sane-core isn't on PyPI yet: install it from the public tortu-community/sane
 # repository at its release tag.
 [tool.uv.sources]
-sane-core = { git = "https://github.com/tortu-ai/sane.git", tag = "core/v1.1.0a3", subdirectory = "core/backend" }
-sane-plugin-costs = { git = "https://github.com/tortu-ai/sane.git", tag = "core/v1.1.0a3", subdirectory = "plugins/costs" }
+sane-core = { git = "https://github.com/tortu-community/sane.git", tag = "core/v1.1.0a3", subdirectory = "core/backend" }
+sane-plugin-costs = { git = "https://github.com/tortu-community/sane.git", tag = "core/v1.1.0a3", subdirectory = "plugins/costs" }
 
 [build-system]
 requires = ["hatchling"]

@@ -6,7 +6,7 @@ import base from "./playwright.config";
 // main screens (e2e/a11y.spec.ts), on the same demo-mode servers as the
 // smoke tests. `pnpm build` first, then `pnpm test:a11y`. CI runs it as the
 // Accessibility job. Sane's own suite works the same way
-// (tortu-ai/sane core/docs/ACCESSIBILITY.md).
+// (tortu-community/sane core/docs/ACCESSIBILITY.md).
 export default defineConfig({
   ...base,
   testMatch: "a11y.spec.ts",
